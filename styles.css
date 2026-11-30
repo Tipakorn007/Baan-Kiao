@@ -49,3 +49,78 @@
 .select-field select:focus-visible,button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #5b9faf;outline-offset:3px}
 .menu-grid .empty{grid-column:1/-1}
 .image-note{padding:10px 12px;border-radius:8px;background:#edf6f7;color:#496f78!important}
+.food-photo{height:auto;aspect-ratio:4/5;max-height:250px;object-fit:contain;background:#e2e8e9}
+.dialog-photo,.cart-item img{object-fit:contain;background:#e2e8e9}
+.dialog-photo{height:250px}
+.hero-image{object-fit:contain;background:#dceff0}
+@media(max-width:760px){.dialog-photo{height:220px}}
+
+.search-box{min-height:48px}
+.search-box:focus-within{outline:3px solid #5b9faf;outline-offset:3px}
+.search-box input{font-size:14px}
+.category{min-height:44px;font-size:13px;color:#526b72}
+.category.active{color:#fff}
+.food-card{display:flex;flex-direction:column}
+.food-info{display:flex;flex:1;flex-direction:column}
+.food-name{font-size:15px}
+.food-description{flex:1;color:#586e72;font-size:12px;line-height:1.6}
+.food-bottom{gap:8px}
+.food-bottom .price{display:flex;flex-wrap:wrap;min-width:0;line-height:1.4;overflow-wrap:anywhere}
+.price small{color:#526b72;font-size:11px}
+.add-button,.quantity button{width:44px;height:44px;flex:0 0 44px}
+.quantity{gap:8px}
+.dialog-close{width:44px;height:44px}
+.dialog-bottom{gap:12px}
+.dialog-bottom .primary-button{min-width:0}
+.option{min-height:48px;font-size:14px;color:#405b62}
+.choice-field legend,.select-field label{font-size:14px}
+.select-field select{min-height:48px;height:auto;font-size:14px}
+.dialog-body>p,.image-note,.egg-note{font-size:12px}
+.section-heading p,.page-title p,.menu-subhead p{font-size:13px}
+.menu-subhead>span{font-size:12px;white-space:nowrap}
+.cart-detail h3{font-size:14px}
+.cart-detail p,.order-items div,.step-list p{font-size:12px;color:#526b72}
+.cart-control .remove{min-height:44px;font-size:12px;color:#526b72}
+.summary-row,.step-list strong,.payment-option strong{font-size:14px}
+.summary-note,.demo-note,.payment-option small{font-size:12px;color:#526b72}
+.demo-banner{font-size:13px}
+.primary-button,.outline-button{font-size:14px;min-height:48px}
+.header-cart{width:44px;height:44px}
+.back-link{min-height:44px;font-size:13px}
+
+@media(max-width:1024px){
+  .sidebar,.top-greeting,.header-cart{display:none}
+  .mobile-brand{display:flex;min-height:44px;gap:8px;font-size:16px}
+  .mobile-brand .brand-mark{width:35px;height:35px;font-size:20px;border-radius:11px}
+  .topbar{height:68px;position:sticky;top:0;z-index:5;padding-left:max(20px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}
+  .main-shell{width:100%}
+  main{min-height:calc(100vh - 181px);padding:24px max(20px,env(safe-area-inset-right)) 30px max(20px,env(safe-area-inset-left))}
+  .footer{margin:0 20px calc(76px + env(safe-area-inset-bottom))}
+  .mobile-nav{position:fixed;z-index:6;bottom:0;left:0;right:0;display:flex;justify-content:space-around;background:#fff;border-top:1px solid #e0eaed;padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  .mobile-nav button{min-width:78px;min-height:48px;border:0;background:transparent;color:#68838c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px}
+  .mobile-nav button.active{color:var(--green);font-weight:700}
+  .mobile-nav svg{width:20px;height:20px}
+  .mobile-cart-icon{position:relative;height:20px}
+  .mobile-cart-icon b{width:16px;height:16px;right:-10px;top:-6px;font-size:9px}
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+  .search-box input,.select-field select,.table-form input{font-size:16px}
+}
+@media(min-width:600px) and (max-width:1024px){
+  .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:599px){
+  .food-name{font-size:14px}
+  .food-description{min-height:0;font-size:12px}
+  .food-info{padding:12px}
+  .hero p{font-size:11px}
+  .cart-item{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 12px}
+  .cart-item img{width:72px;height:72px}
+  .cart-control{grid-column:1/-1;flex-direction:row-reverse;align-items:center;gap:8px}
+}
+@media(max-width:370px){
+  main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  .topbar{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+}
+@media(prefers-reduced-motion:reduce){
+  .food-card,.toast{transition:none}
+}

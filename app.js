@@ -73,6 +73,15 @@ const read = (key, fallback) => {
 };
 let cart = read(cartKey(), []);
 let orders = read(ordersKey(), []);
+const liveMode = Boolean(window.restaurantConfig.url || window.restaurantConfig.publishableKey);
+const liveIdsKey = () => `baan-kiao-order-ids-${table}`;
+const pendingKey = () => `baan-kiao-pending-${table}`;
+let liveOrders = [];
+let ordersError = "";
+let submitError = "";
+let loadingOrders = false;
+let submitting = false;
+const pendingOrder = () => liveMode && sessionStorage.getItem(pendingKey());
 const saveCart = () => sessionStorage.setItem(cartKey(), JSON.stringify(cart));
 const saveOrders = () => sessionStorage.setItem(ordersKey(), JSON.stringify(orders));
 const cartCount = () => cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -126,15 +135,21 @@ function renderMenu() {
 }
 
 function summary(buttonLabel, buttonAction) {
-  return `<div class="panel"><h2>สรุปรายการ</h2><div class="summary-row"><span>ค่าอาหาร (${cartCount()} รายการ)</span><strong>${money(cartTotal())}</strong></div><div class="summary-row"><span>ค่าบริการ</span><strong>฿0</strong></div><div class="summary-row summary-total"><span>ยอดรวมทั้งหมด</span><strong>${money(cartTotal())}</strong></div><button class="primary-button" data-action="${buttonAction}" ${!cart.length || !table || hasUnavailableItems() ? "disabled" : ""}>${buttonLabel} ${icon("arrow")}</button><p class="summary-note">${!table ? "กรุณาระบุหมายเลขโต๊ะก่อนดำเนินการ" : hasUnavailableItems() ? "กรุณาลบรายการจากเมนูเดิมก่อนดำเนินการ" : "ราคาทั้งหมดเป็นราคาสำหรับต้นแบบ"}</p></div>`;
+  return `<div class="panel"><h2>สรุปรายการ</h2><div class="summary-row"><span>ค่าอาหาร (${cartCount()} รายการ)</span><strong>${money(cartTotal())}</strong></div><div class="summary-row"><span>ค่าบริการ</span><strong>฿0</strong></div><div class="summary-row summary-total"><span>ยอดรวมทั้งหมด</span><strong>${money(cartTotal())}</strong></div><button class="primary-button" data-action="${buttonAction}" ${!cart.length || !table || hasUnavailableItems() ? "disabled" : ""}>${buttonLabel} ${icon("arrow")}</button><p class="summary-note">${!table ? "กรุณาระบุหมายเลขโต๊ะก่อนดำเนินการ" : hasUnavailableItems() ? "กรุณาลบรายการจากเมนูเดิมก่อนดำเนินการ" : liveMode ? "ชำระเงินกับพนักงานของร้าน" : "ราคาทั้งหมดเป็นราคาสำหรับต้นแบบ"}</p></div>`;
 }
 
 function renderCart() {
-  app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ตะกร้าของฉัน</h1><p>ตรวจสอบความอร่อยก่อนยืนยันออเดอร์</p></div>${tableNotice()}${hasUnavailableItems() ? '<div class="demo-banner">มีรายการจากเมนูเดิมที่ไม่มีในเมนูปัจจุบัน กรุณาลบรายการดังกล่าวก่อนสั่งซื้อ</div>' : ""}${cart.length ? `<div class="content-layout"><section class="panel"><h2>รายการอาหาร · ${cartCount()} รายการ</h2>${cart.map((item, index) => `<article class="cart-item"><img src="${menu.find(menuItem => menuItem.id === item.id)?.image ?? item.image}" alt=""><div class="cart-detail"><h3>${escapeHTML(item.name)}</h3><p>${menu.some(menuItem => menuItem.id === item.id) ? "" : "ไม่มีในเมนูปัจจุบัน · "}${escapeHTML(item.options.join(" · "))}</p><strong>${money(item.unitPrice)}</strong></div><div class="cart-control"><button class="remove" data-remove="${index}">ลบรายการ</button><div class="quantity"><button data-quantity="${index}" data-delta="-1" aria-label="ลดจำนวน ${escapeHTML(item.name)}">${icon("minus")}</button><span>${item.quantity}</span><button data-quantity="${index}" data-delta="1" aria-label="เพิ่มจำนวน ${escapeHTML(item.name)}">${icon("plus")}</button></div></div></article>`).join("")}</section>${summary("ไปชำระเงิน", "checkout")}</div>` : `<div class="empty"><p>ยังไม่มีรายการในตะกร้า</p><p>ไปเลือกเมนูอร่อย ๆ กันค่ะ</p><button class="outline-button" style="max-width:180px;margin:20px auto 0" data-nav="menu">ดูเมนูอาหาร</button></div>`}`;
+  app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ตะกร้าของฉัน</h1><p>ตรวจสอบความอร่อยก่อนยืนยันออเดอร์</p></div>${tableNotice()}${pendingOrder() ? '<div class="demo-banner">มีออเดอร์ที่ยังยืนยันผลไม่ได้ กรุณากดส่งออเดอร์เดิมอีกครั้งก่อนแก้ไขตะกร้า เพื่อป้องกันการสั่งซ้ำ</div>' : ""}${hasUnavailableItems() ? '<div class="demo-banner">มีรายการจากเมนูเดิมที่ไม่มีในเมนูปัจจุบัน กรุณาลบรายการดังกล่าวก่อนสั่งซื้อ</div>' : ""}${cart.length ? `<div class="content-layout"><section class="panel"><h2>รายการอาหาร · ${cartCount()} รายการ</h2>${cart.map((item, index) => `<article class="cart-item"><img src="${menu.find(menuItem => menuItem.id === item.id)?.image ?? item.image}" alt=""><div class="cart-detail"><h3>${escapeHTML(item.name)}</h3><p>${menu.some(menuItem => menuItem.id === item.id) ? "" : "ไม่มีในเมนูปัจจุบัน · "}${escapeHTML(item.options.join(" · "))}</p><strong>${money(item.unitPrice)}</strong></div><div class="cart-control"><button class="remove" data-remove="${index}" ${pendingOrder() ? "disabled" : ""}>ลบรายการ</button><div class="quantity"><button data-quantity="${index}" data-delta="-1" aria-label="ลดจำนวน ${escapeHTML(item.name)}" ${pendingOrder() ? "disabled" : ""}>${icon("minus")}</button><span>${item.quantity}</span><button data-quantity="${index}" data-delta="1" aria-label="เพิ่มจำนวน ${escapeHTML(item.name)}" ${pendingOrder() ? "disabled" : ""}>${icon("plus")}</button></div></div></article>`).join("")}</section>${summary(liveMode ? "ตรวจสอบและส่งออเดอร์" : "ไปชำระเงิน", "checkout")}</div>` : `<div class="empty"><p>ยังไม่มีรายการในตะกร้า</p><p>ไปเลือกเมนูอร่อย ๆ กันค่ะ</p><button class="outline-button" style="max-width:180px;margin:20px auto 0" data-nav="menu">ดูเมนูอาหาร</button></div>`}`;
 }
 
 function renderCheckout() {
   if (!cart.length || !table || hasUnavailableItems()) { screen = "cart"; renderCart(); return; }
+  if (liveMode) {
+    app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="cart">${icon("back")} กลับไปตะกร้า</button><h1>ยืนยันออเดอร์</h1><p>ตรวจสอบหมายเลขโต๊ะก่อนส่งให้ร้าน</p></div>${submitError ? `<div class="demo-banner" role="alert">${escapeHTML(submitError)}</div>` : ""}<div class="content-layout"><section class="panel"><h2>สั่งสำหรับโต๊ะ ${escapeHTML(table)}</h2><p>ร้านจะกดรับออเดอร์และสรุปยอดรวมให้ชำระกับพนักงาน</p><p>ออเดอร์ที่ส่งแล้วไม่สามารถแก้ไขเองได้ กรุณาติดต่อพนักงานหากต้องการเปลี่ยนรายการ</p></section>${summary(submitting ? "กำลังส่งออเดอร์…" : "ยืนยันส่งออเดอร์", "pay")}</div>`;
+    const submit = app.querySelector('[data-action="pay"]');
+    submit.disabled = submitting;
+    return;
+  }
   app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="cart">${icon("back")} กลับไปตะกร้า</button><h1>ชำระเงิน</h1><p>อีกนิดเดียวก็ได้อิ่มอร่อยแล้ว</p></div><div class="demo-banner"><strong>การชำระเงินจำลอง</strong> · ไม่มีการตัดเงินจริง และร้านจะไม่ได้รับออเดอร์นี้</div><div class="content-layout"><section class="panel"><h2>ช่องทางชำระเงิน</h2><label class="payment-option"><input type="radio" name="payment" checked><span class="payment-icon">▦</span><span><strong>ชำระเงินออนไลน์ (จำลอง)</strong><small>ทดลองขั้นตอนชำระเงิน โดยไม่มีการโอนเงินจริง</small></span></label><p class="demo-note" style="text-align:left">สำหรับการใช้งานจริง ต้องเชื่อมต่อผู้ให้บริการชำระเงินและยืนยันผลกับระบบร้าน</p><div class="summary-row" style="margin-top:24px"><span>สั่งสำหรับ</span><strong>โต๊ะ ${escapeHTML(table)}</strong></div></section>${summary("ยืนยันและจำลองชำระเงิน", "pay")}</div>`;
 }
 
@@ -144,11 +159,70 @@ function orderStep(order) {
 }
 
 function renderOrders() {
+  if (liveMode) { renderLiveOrders(); return; }
   const steps = [{ title: "รับออเดอร์แล้ว", description: "เราได้รับรายการอาหารของคุณแล้ว" }, { title: "กำลังปรุง", description: "ครัวกำลังตั้งใจปรุงอาหารของคุณ" }, { title: "กำลังนำมาเสิร์ฟ", description: "อาหารกำลังเดินทางไปที่โต๊ะ" }];
   app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ติดตามออเดอร์</h1><p>ติดตามความอร่อยของคุณได้ที่นี่</p></div>${tableNotice()}<div class="demo-banner"><strong>สถานะจำลอง</strong> · ออเดอร์ไม่ได้ส่งไปที่ร้าน สถานะจะเปลี่ยนตามเวลาทดลอง</div>${orders.length ? orders.map(order => {
     const step = orderStep(order);
     return `<section class="panel order-card"><div class="content-layout"><div><div class="order-success"><div class="success-icon">${icon("check")}</div><h2>สั่งอาหารเรียบร้อย!</h2><p>ออเดอร์จำลอง #${escapeHTML(order.id)} · โต๊ะ ${escapeHTML(order.table)}</p><p>ชำระเงินจำลองแล้ว · ${money(order.total)}</p></div><div class="order-items">${order.items.map(item => `<div><span>${escapeHTML(item.name)} × ${item.quantity}<br><small>${escapeHTML(item.options.join(" · "))}</small></span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join("")}</div></div><div><h2>สถานะออเดอร์</h2><ol class="step-list">${steps.map((s, i) => `<li class="${i < step ? "done" : i === step ? "current" : ""}" ${i === step ? 'aria-current="step"' : ""}><span class="step-icon">${icon(i < step ? "check" : i === 1 ? "sparkle" : i === 2 ? "arrow" : "receipt")}</span><span><strong>${s.title}</strong><p>${s.description}</p></span></li>`).join("")}</ol><button class="outline-button" data-nav="menu">สั่งอาหารเพิ่ม ${icon("arrow")}</button></div></div></section>`;
   }).join("") : `<div class="empty"><p>ยังไม่มีออเดอร์สำหรับโต๊ะนี้</p><p>เลือกเมนูโปรดเพื่อเริ่มสั่งอาหารได้เลย</p><button class="outline-button" style="max-width:180px;margin:20px auto 0" data-nav="menu">ดูเมนูอาหาร</button></div>`}`;
+}
+
+function renderLiveOrders() {
+  const statuses = { pending: "รอร้านรับออเดอร์", accepted: "รับออเดอร์แล้ว", cooking: "กำลังปรุง", serving: "กำลังนำมาเสิร์ฟ", cancelled: "ร้านยกเลิกออเดอร์" };
+  app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ติดตามออเดอร์</h1><p>รายการที่สั่งจากแท็บนี้ · โต๊ะ ${escapeHTML(table)}</p></div>${ordersError ? `<div class="demo-banner" role="alert">โหลดออเดอร์ไม่สำเร็จ: ${escapeHTML(ordersError)} <button class="back-link" data-action="refresh-orders">ลองอีกครั้ง</button></div>` : ""}${loadingOrders && !liveOrders.length ? '<div class="empty">กำลังโหลดออเดอร์…</div>' : liveOrders.length ? liveOrders.map(order => `<section class="panel order-card"><h2>${escapeHTML(statuses[order.status] || "ไม่ทราบสถานะ")}</h2><p>ออเดอร์ #${escapeHTML(order.id.slice(0, 8))} · โต๊ะ ${escapeHTML(order.table)}</p><p>${order.paidAt ? "พนักงานบันทึกว่าชำระแล้ว" : "ยังไม่ได้บันทึกการชำระเงิน"} · ${money(order.total)}</p><div class="order-items">${order.items.map(item => `<div><span>${escapeHTML(item.name)} × ${item.quantity}<br><small>${escapeHTML(item.options.join(" · "))}</small></span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join("")}</div></section>`).join("") : '<div class="empty">ยังไม่มีออเดอร์ที่สั่งจากแท็บนี้</div>'}<button class="outline-button" style="margin-top:16px" data-nav="menu">สั่งอาหารเพิ่ม ${icon("arrow")}</button>`;
+}
+
+async function refreshLiveOrders() {
+  if (!liveMode || screen !== "orders" || loadingOrders) return;
+  const requestedTable = table;
+  const ids = read(liveIdsKey(), []);
+  loadingOrders = true;
+  ordersError = "";
+  renderLiveOrders();
+  try {
+    const result = ids.length ? await window.restaurantAPI.customer("restaurant_my_orders", { p_ids: ids.slice(-100) }) : [];
+    if (table === requestedTable) liveOrders = result;
+  } catch (error) {
+    console.error("Could not load orders", error);
+    ordersError = "ตรวจสอบอินเทอร์เน็ตหรือการตั้งค่าระบบ แล้วลองอีกครั้ง";
+  } finally {
+    loadingOrders = false;
+    if (screen === "orders" && table === requestedTable) renderLiveOrders();
+  }
+}
+
+async function submitLiveOrder() {
+  if (submitting || !cart.length || !table || hasUnavailableItems()) return;
+  submitting = true;
+  submitError = "";
+  renderCheckout();
+  try {
+    let pending = read(pendingKey(), null);
+    if (!pending) {
+      pending = { id: crypto.randomUUID(), items: cart };
+      sessionStorage.setItem(pendingKey(), JSON.stringify(pending));
+    }
+    const result = await window.restaurantAPI.customer("restaurant_create_order", {
+      p_id: pending.id, p_table: Number(table), p_items: pending.items,
+    });
+    const ids = read(liveIdsKey(), []);
+    if (!ids.includes(result.id)) ids.push(result.id);
+    sessionStorage.setItem(liveIdsKey(), JSON.stringify(ids));
+    cart = [];
+    saveCart();
+    sessionStorage.removeItem(pendingKey());
+    liveOrders = [];
+    navigate("orders");
+  } catch (error) {
+    console.error("Could not submit order", error);
+    const rejected = error.status === 400 && error.code === "P0001";
+    if (rejected) sessionStorage.removeItem(pendingKey());
+    submitError = rejected ? "รายการหรือราคาไม่ถูกต้อง กรุณาตรวจสอบตะกร้าหรือติดต่อร้าน" : "ยังยืนยันผลการส่งไม่ได้ กรุณาตรวจสอบการเชื่อมต่อและลองส่งออเดอร์เดิมอีกครั้ง";
+    notice(submitError);
+  } finally {
+    submitting = false;
+    if (screen === "checkout") renderCheckout();
+  }
 }
 
 function render() {
@@ -164,6 +238,7 @@ function navigate(next) {
   render();
   window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   app.focus({ preventScroll: true });
+  if (next === "orders" && liveMode) refreshLiveOrders();
 }
 
 function showItem(id) {
@@ -218,6 +293,9 @@ document.addEventListener("click", event => {
     return;
   }
   if (button.dataset.add) { showItem(button.dataset.add); return; }
+  if (pendingOrder() && (button.dataset.remove !== undefined || button.dataset.quantity !== undefined || button.dataset.action === "add-to-cart")) {
+    notice("กรุณาส่งออเดอร์เดิมอีกครั้งก่อนแก้ไขตะกร้า"); return;
+  }
   if (button.dataset.remove !== undefined) { cart.splice(Number(button.dataset.remove), 1); saveCart(); render(); return; }
   if (button.dataset.quantity !== undefined) {
     const index = Number(button.dataset.quantity);
@@ -246,8 +324,10 @@ document.addEventListener("click", event => {
       saveCart(); updateChrome(); dialog.close(); notice("เพิ่มเมนูลงตะกร้าแล้ว"); break;
     }
     case "checkout": if (cart.length && table && !hasUnavailableItems()) navigate("checkout"); break;
+    case "refresh-orders": refreshLiveOrders(); break;
     case "pay":
       if (!cart.length || !table || hasUnavailableItems()) break;
+      if (liveMode) { submitLiveOrder(); break; }
       orders.unshift({ id: Date.now().toString().slice(-6), table, items: cart, total: cartTotal(), createdAt: Date.now() });
       saveOrders(); cart = []; saveCart(); navigate("orders"); break;
   }
@@ -270,6 +350,7 @@ document.addEventListener("submit", event => {
   sessionStorage.removeItem("lamoon-cart-unassigned");
   saveCart();
   orders = read(ordersKey(), []);
+  liveOrders = [];
   const url = new URL(location.href);
   url.searchParams.set("table", table);
   history.replaceState(null, "", url);
@@ -277,5 +358,5 @@ document.addEventListener("submit", event => {
 });
 
 document.querySelectorAll(".brand, .mobile-brand").forEach(link => link.addEventListener("click", event => { event.preventDefault(); navigate("menu"); }));
-setInterval(() => { if (screen === "orders" && orders.length) renderOrders(); }, 5000);
+setInterval(() => { if (screen === "orders") { if (liveMode) refreshLiveOrders(); else if (orders.length) renderOrders(); } }, 5000);
 render();

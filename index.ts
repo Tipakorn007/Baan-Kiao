@@ -10,6 +10,10 @@ Bun.serve({
       "/": "index.html",
       "/styles.css": "styles.css",
       "/app.js": "app.js",
+      "/supabase-config.js": "supabase-config.js",
+      "/restaurant-api.js": "restaurant-api.js",
+      "/staff.html": "staff.html",
+      "/staff.js": "staff.js",
     };
     const image = /^\/images\/([a-z0-9-]+\.jpg)$/.exec(url.pathname);
     const path = files[url.pathname] ?? (image?.[1] ? join("images", image[1]) : undefined);

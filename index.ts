@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 const port = Number(process.env.PORT ?? 3000);
 
 Bun.serve({
@@ -9,11 +11,13 @@ Bun.serve({
       "/styles.css": "styles.css",
       "/app.js": "app.js",
     };
-    const path = files[url.pathname];
+    const image = /^\/images\/([a-z0-9-]+\.jpg)$/.exec(url.pathname);
+    const path = files[url.pathname] ?? (image?.[1] ? join("images", image[1]) : undefined);
     if (!path) return new Response("Not found", { status: 404 });
     const file = Bun.file(path);
+    if (!(await file.exists())) return new Response("Not found", { status: 404 });
     return new Response(file, {
-      headers: { "Content-Type": path.endsWith(".html") ? "text/html; charset=utf-8" : path.endsWith(".css") ? "text/css; charset=utf-8" : "text/javascript; charset=utf-8" },
+      headers: { "Content-Type": path.endsWith(".html") ? "text/html; charset=utf-8" : path.endsWith(".css") ? "text/css; charset=utf-8" : path.endsWith(".jpg") ? "image/jpeg" : "text/javascript; charset=utf-8" },
     });
   },
 });

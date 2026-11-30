@@ -1,12 +1,56 @@
-const menu = [
-  { id: "basil", name: "ข้าวกะเพราหมูสับ", description: "หมูสับผัดกะเพราหอม ๆ รสจัดจ้าน เสิร์ฟพร้อมข้าวสวย", price: 89, category: "จานเดียว", badge: "ขายดี", image: "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=800&q=80" },
-  { id: "padthai", name: "ผัดไทยกุ้งสด", description: "เส้นเหนียวนุ่มผัดซอสสูตรพิเศษ พร้อมกุ้งตัวโต", price: 129, category: "จานเดียว", badge: "แนะนำ", image: "https://images.unsplash.com/photo-1559314809-0d155014e29e?auto=format&fit=crop&w=800&q=80" },
-  { id: "curry", name: "แกงเขียวหวานไก่", description: "แกงกะทิเข้มข้น หอมเครื่องแกง เสิร์ฟพร้อมข้าว", price: 119, category: "กับข้าว", badge: "สูตรของร้าน", image: "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?auto=format&fit=crop&w=800&q=80" },
-  { id: "tom-yum", name: "ต้มยำกุ้งน้ำข้น", description: "ต้มยำรสกลมกล่อม หอมสมุนไพรไทยและกุ้งสด", price: 169, category: "กับข้าว", badge: "แนะนำ", image: "https://images.unsplash.com/photo-1548943487-a2e4e43b4853?auto=format&fit=crop&w=800&q=80" },
-  { id: "spring-roll", name: "ปอเปี๊ยะทอด", description: "ปอเปี๊ยะกรอบไส้แน่น เสิร์ฟพร้อมน้ำจิ้มสูตรเด็ด", price: 79, category: "ทานเล่น", badge: "", image: "https://images.unsplash.com/photo-1768701544400-dfa8ca509d10?auto=format&fit=crop&w=800&q=80" },
-  { id: "tea", name: "ชาไทยเย็น", description: "ชาไทยหอมละมุน หวานกำลังดี เติมความสดชื่น", price: 55, category: "เครื่องดื่ม", badge: "", image: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=800&q=80" },
+const illustration = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240"><rect width="400" height="240" fill="#e6f3f4"/><circle cx="200" cy="120" r="77" fill="#cfe7e9"/><path d="M124 119h152a76 76 0 0 1-152 0Z" fill="#4a8a99"/><path d="M128 120h144" stroke="#f4fbfb" stroke-width="8" stroke-linecap="round"/><path d="M175 98c-16-16 13-21 0-37m24 37c-16-16 13-21 0-37m24 37c-16-16 13-21 0-37" fill="none" stroke="#78abb2" stroke-width="5" stroke-linecap="round"/></svg>')}`;
+const noodleItems = [
+  ["pork", "หมูชิ้น", 50, 60],
+  ["wonton", "เกี๊ยวหมู", 50, 60],
+  ["crispy-chicken", "ไก่กรอบ", 55, 65],
+  ["red-pork", "หมูแดง (สันคอ)", 55, 65],
+  ["crispy-pork", "หมูกรอบ", 55, 65],
+  ["seafood", "ทะเล", 55, 65],
+  ["beef", "เนื้อสด", 55, 65],
+  ["stewed-chicken", "ไก่ตุ๋น", 55, 65],
+  ["combo", "รวม", 70, 80],
+  ["shrimp", "กุ้ง", 70, 80],
 ];
-const categories = [{ name: "ทั้งหมด", icon: "✳" }, { name: "จานเดียว", icon: "🍚" }, { name: "กับข้าว", icon: "🍲" }, { name: "ทานเล่น", icon: "🥢" }, { name: "เครื่องดื่ม", icon: "🥤" }];
+const riceProteins = [
+  { name: "หมู", price: 50, specialPrice: 60 },
+  { name: "หมูกรอบ", price: 55, specialPrice: 65 },
+  { name: "ไก่กรอบ", price: 55, specialPrice: 65 },
+  { name: "เนื้อ", price: 55, specialPrice: 65 },
+  { name: "ทะเล", price: 55, specialPrice: 65 },
+  { name: "หมึก", price: 55, specialPrice: 65 },
+  { name: "กุ้ง", price: 70, specialPrice: 80 },
+];
+const riceDishes = [
+  ["rice-basil", "ข้าวกะเพรา", "basil"],
+  ["rice-garlic", "ข้าวกระเทียม", "garlic"],
+  ["rice-black-pepper", "ข้าวผัดพริกไทยดำ", "black-pepper"],
+  ["rice-chili-paste", "ข้าวผัดพริกเผา", "chili-paste"],
+  ["rice-spicy-salad", "ข้าวยำแซ่บ", "spicy-rice"],
+];
+const drinks = [
+  ["thai-tea", "ชาไทย", 25, "thai-tea"],
+  ["green-tea", "ชาเขียว", 25, "green-tea"],
+  ["cocoa", "โกโก้", 25, "cocoa"],
+  ["honey-lemon", "น้ำผึ้งมะนาว", 25, "honey-lemon"],
+  ["grass-jelly-milk", "เฉาก๊วยนมสด", 20, "grass-jelly"],
+  ["pepsi", "เป๊ปซี่", 15, "cola"],
+];
+const menu = [
+  ...noodleItems.map(([id, name, price, specialPrice]) => ({ id, name: `ก๋วยเตี๋ยว${name}`, description: "เลือกเส้นและน้ำก๋วยเตี๋ยวได้ตามชอบ", price, specialPrice, category: "ก๋วยเตี๋ยว", type: "noodle", image: illustration })),
+  ...riceDishes.map(([id, name, image]) => ({ id, name, description: "เลือกเนื้อและระดับความเผ็ดได้ · ไข่สั่งเพิ่ม", price: 50, specialPrice: 60, category: "อาหารตามสั่ง", type: "rice", image: `/images/${image}.jpg` })),
+  { id: "tamarind-fish", name: "ข้าวปลาทอดซอสมะขาม", description: "ปลาทอดซอสมะขามราดข้าว · ไข่สั่งเพิ่ม", price: 60, specialPrice: 70, category: "อาหารตามสั่ง", type: "rice-fish", image: "/images/tamarind-fish.jpg" },
+  ...drinks.map(([id, name, price, image]) => ({ id, name, description: "เครื่องดื่ม", price, category: "เครื่องดื่ม", image: `/images/${image}.jpg` })),
+  { id: "crispy-noodle-shrimp", name: "หมี่กรอบต้มยำกุ้ง", description: "เมนูแนะนำ · ไข่ลาวาฟรี 1 ฟอง", price: 70, specialPrice: 80, category: "เมนูแนะนำ", type: "recommended-noodle", image: illustration },
+  { id: "crispy-wonton-salad", name: "ยำเกี๊ยวกรอบ", description: "เมนูแนะนำ", price: 45, category: "เมนูแนะนำ", image: illustration },
+  { id: "pork-beef", name: "ลวกจิ้มหมู+เนื้อ", description: "เมนูแนะนำ", price: 85, category: "เมนูแนะนำ", image: illustration },
+  { id: "vegetables", name: "ผักลวก", description: "เครื่องเคียง", price: 15, category: "เครื่องเคียง", image: illustration },
+  { id: "rice", name: "ข้าวเปล่า", description: "เครื่องเคียง", price: 10, category: "เครื่องเคียง", image: illustration },
+  { id: "lava-egg", name: "ไข่ลาวา", description: "สั่งเพิ่ม", price: 10, category: "เครื่องเคียง", image: illustration },
+  { id: "fried-wonton", name: "เกี๊ยวทอด", description: "เครื่องเคียง", price: 10, category: "เครื่องเคียง", image: illustration },
+];
+const categories = [{ name: "ทั้งหมด", icon: "✳" }, { name: "ก๋วยเตี๋ยว", icon: "🍜" }, { name: "อาหารตามสั่ง", icon: "🍚" }, { name: "เครื่องดื่ม", icon: "🥤" }, { name: "เมนูแนะนำ", icon: "✨" }, { name: "เครื่องเคียง", icon: "🥢" }];
+const noodles = ["เส้นเล็ก", "เส้นใหญ่", "หมี่ขาว", "วุ้นเส้น", "บะหมี่", "หมี่หยก", "หมี่กรอบ", "มาม่า", "เกาเหลา"];
+const broths = ["ต้มยำ", "ต้มยำน้ำข้น", "แห้งยำ", "น้ำใส", "แห้ง", "น้ำตก", "น้ำตกต้มยำ", "เย็นตาโฟ", "เย็นตาโฟต้มยำ"];
 const app = document.querySelector("#app");
 const dialog = document.querySelector("#item-dialog");
 const toast = document.querySelector("#toast");
@@ -34,6 +78,7 @@ const saveCart = () => sessionStorage.setItem(cartKey(), JSON.stringify(cart));
 const saveOrders = () => sessionStorage.setItem(ordersKey(), JSON.stringify(orders));
 const cartCount = () => cart.reduce((sum, item) => sum + item.quantity, 0);
 const cartTotal = () => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+const hasUnavailableItems = () => cart.some(item => !menu.some(menuItem => menuItem.id === item.id));
 
 function updateChrome() {
   document.querySelectorAll("[data-table-label]").forEach(el => { el.textContent = table ? `โต๊ะ ${table}` : "ยังไม่ระบุโต๊ะ"; });
@@ -66,31 +111,31 @@ function foodCards() {
   count.textContent = `${filtered.length} เมนู`;
   target.innerHTML = filtered.length ? filtered.map(item => `<article class="food-card">
     <div class="photo-wrap"><img class="food-photo" src="${item.image}" alt="${item.name}" loading="lazy">${item.badge ? `<span class="food-badge ${item.badge === "ขายดี" ? "hot" : ""}">✦ ${item.badge}</span>` : ""}</div>
-    <div class="food-info"><div class="food-top"><h4 class="food-name">${item.name}</h4></div><p class="food-description">${item.description}</p><div class="food-bottom"><span class="price">${money(item.price)}<small>/ ${item.category === "เครื่องดื่ม" ? "แก้ว" : "จาน"}</small></span><button class="add-button" data-add="${item.id}" aria-label="เลือก ${item.name}">${icon("plus")}</button></div></div></article>`).join("") : `<div class="empty">ไม่พบเมนูที่ค้นหา ลองค้นหาด้วยคำอื่นนะคะ</div>`;
+    <div class="food-info"><div class="food-top"><h4 class="food-name">${item.name}</h4></div><p class="food-description">${item.description}</p><div class="food-bottom"><span class="price">${item.type === "rice" ? "<small>เริ่มต้น </small>" : ""}${money(item.price)}${item.specialPrice ? `<small> / พิเศษ${item.type === "rice" ? "เริ่มต้น" : ""} ${money(item.specialPrice)}</small>` : ""}</span><button class="add-button" data-add="${item.id}" aria-label="เลือก ${item.name}">${icon("plus")}</button></div></div></article>`).join("") : `<div class="empty">ไม่พบเมนูที่ค้นหา ลองค้นหาด้วยคำอื่นนะคะ</div>`;
 }
 
 function renderMenu() {
   app.innerHTML = `${tableNotice()}<section class="hero">
-    <div class="hero-copy"><div class="eyebrow">WELCOME TO BAAN KIAO</div><h1>ความอร่อยง่าย ๆ<br><span>เริ่มได้ที่โต๊ะคุณ</span></h1><p>อาหารจานโปรด ปรุงสดใหม่ด้วยความใส่ใจ<br>พร้อมเสิร์ฟความสุขในทุก ๆ วัน</p><div class="hero-tag">✳ &nbsp; อร่อยได้เลย ไม่ต้องรอ</div></div>
-    <img class="hero-image" src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85" alt="อาหารพร้อมเสิร์ฟ"><span class="hero-flower">✳</span>
+    <div class="hero-copy"><div class="eyebrow">WELCOME TO BAAN KIAO</div><h1>เตี๋ยวลาวาร้อน ๆ<br><span>อร่อยได้ที่โต๊ะคุณ</span></h1><p>เลือกเส้น น้ำ และเครื่องที่ชอบ<br>พร้อมไข่ลาวาฟรี 1 ฟองทุกชาม</p><div class="hero-tag">✳ &nbsp; ยินดีต้อนรับสู่บ้านเกี๋ยว</div></div>
+    <img class="hero-image" src="${illustration}" alt=""><span class="hero-flower">✳</span>
   </section>
-  <div class="section-heading"><div><h2>วันนี้รับอะไรดีคะ <span style="color:#d3ad79">✳</span></h2><p>เลือกความอร่อยที่ใช่ ในแบบที่คุณชอบ</p></div><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="ค้นหาเมนูที่อยากทาน..." aria-label="ค้นหาเมนูอาหาร" value="${escapeHTML(search)}"></label></div>
+  <div class="section-heading"><div><h2>วันนี้รับอะไรดีคะ <span class="heading-sparkle">✳</span></h2><p>เลือกจานโปรด แล้วอิ่มอร่อยไปด้วยกัน</p></div><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="ค้นหาเมนูที่อยากทาน..." aria-label="ค้นหาเมนูอาหาร" value="${escapeHTML(search)}"></label></div>
   <div class="category-row" aria-label="หมวดหมู่อาหาร">${categories.map(cat => `<button class="category ${category === cat.name ? "active" : ""}" data-category="${cat.name}" aria-pressed="${category === cat.name}"><span class="cat-icon">${cat.icon}</span>${cat.name}</button>`).join("")}</div>
-  <div class="menu-subhead"><div><h3>${category === "ทั้งหมด" ? "เมนูทั้งหมด" : category}</h3><p>คัดสรรความอร่อยมาให้คุณแล้ว</p></div><span id="result-count"></span></div>
+  <div class="menu-subhead"><div><h3>${category === "ทั้งหมด" ? "เมนูทั้งหมด" : category}</h3><p>เลือกเครื่องก๋วยเตี๋ยวผสม เริ่มต้น ฿60–฿120 · สอบถามร้าน ยังสั่งแบบผสมออนไลน์ไม่ได้</p></div><span id="result-count"></span></div>
   <div id="food-results" class="menu-grid"></div>`;
   foodCards();
 }
 
 function summary(buttonLabel, buttonAction) {
-  return `<div class="panel"><h2>สรุปรายการ</h2><div class="summary-row"><span>ค่าอาหาร (${cartCount()} รายการ)</span><strong>${money(cartTotal())}</strong></div><div class="summary-row"><span>ค่าบริการ</span><strong>฿0</strong></div><div class="summary-row summary-total"><span>ยอดรวมทั้งหมด</span><strong>${money(cartTotal())}</strong></div><button class="primary-button" data-action="${buttonAction}" ${!cart.length || !table ? "disabled" : ""}>${buttonLabel} ${icon("arrow")}</button><p class="summary-note">${!table ? "กรุณาระบุหมายเลขโต๊ะก่อนดำเนินการ" : "ราคาทั้งหมดเป็นราคาสำหรับต้นแบบ"}</p></div>`;
+  return `<div class="panel"><h2>สรุปรายการ</h2><div class="summary-row"><span>ค่าอาหาร (${cartCount()} รายการ)</span><strong>${money(cartTotal())}</strong></div><div class="summary-row"><span>ค่าบริการ</span><strong>฿0</strong></div><div class="summary-row summary-total"><span>ยอดรวมทั้งหมด</span><strong>${money(cartTotal())}</strong></div><button class="primary-button" data-action="${buttonAction}" ${!cart.length || !table || hasUnavailableItems() ? "disabled" : ""}>${buttonLabel} ${icon("arrow")}</button><p class="summary-note">${!table ? "กรุณาระบุหมายเลขโต๊ะก่อนดำเนินการ" : hasUnavailableItems() ? "กรุณาลบรายการจากเมนูเดิมก่อนดำเนินการ" : "ราคาทั้งหมดเป็นราคาสำหรับต้นแบบ"}</p></div>`;
 }
 
 function renderCart() {
-  app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ตะกร้าของฉัน</h1><p>ตรวจสอบความอร่อยก่อนยืนยันออเดอร์</p></div>${tableNotice()}${cart.length ? `<div class="content-layout"><section class="panel"><h2>รายการอาหาร · ${cartCount()} รายการ</h2>${cart.map((item, index) => `<article class="cart-item"><img src="${item.image}" alt=""><div class="cart-detail"><h3>${escapeHTML(item.name)}</h3><p>${escapeHTML(item.options.join(" · "))}</p><strong>${money(item.unitPrice)}</strong></div><div class="cart-control"><button class="remove" data-remove="${index}">ลบรายการ</button><div class="quantity"><button data-quantity="${index}" data-delta="-1" aria-label="ลดจำนวน ${escapeHTML(item.name)}">${icon("minus")}</button><span>${item.quantity}</span><button data-quantity="${index}" data-delta="1" aria-label="เพิ่มจำนวน ${escapeHTML(item.name)}">${icon("plus")}</button></div></div></article>`).join("")}</section>${summary("ไปชำระเงิน", "checkout")}</div>` : `<div class="empty"><p>ยังไม่มีรายการในตะกร้า</p><p>ไปเลือกเมนูอร่อย ๆ กันค่ะ</p><button class="outline-button" style="max-width:180px;margin:20px auto 0" data-nav="menu">ดูเมนูอาหาร</button></div>`}`;
+  app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ตะกร้าของฉัน</h1><p>ตรวจสอบความอร่อยก่อนยืนยันออเดอร์</p></div>${tableNotice()}${hasUnavailableItems() ? '<div class="demo-banner">มีรายการจากเมนูเดิมที่ไม่มีในเมนูปัจจุบัน กรุณาลบรายการดังกล่าวก่อนสั่งซื้อ</div>' : ""}${cart.length ? `<div class="content-layout"><section class="panel"><h2>รายการอาหาร · ${cartCount()} รายการ</h2>${cart.map((item, index) => `<article class="cart-item"><img src="${item.image}" alt=""><div class="cart-detail"><h3>${escapeHTML(item.name)}</h3><p>${menu.some(menuItem => menuItem.id === item.id) ? "" : "ไม่มีในเมนูปัจจุบัน · "}${escapeHTML(item.options.join(" · "))}</p><strong>${money(item.unitPrice)}</strong></div><div class="cart-control"><button class="remove" data-remove="${index}">ลบรายการ</button><div class="quantity"><button data-quantity="${index}" data-delta="-1" aria-label="ลดจำนวน ${escapeHTML(item.name)}">${icon("minus")}</button><span>${item.quantity}</span><button data-quantity="${index}" data-delta="1" aria-label="เพิ่มจำนวน ${escapeHTML(item.name)}">${icon("plus")}</button></div></div></article>`).join("")}</section>${summary("ไปชำระเงิน", "checkout")}</div>` : `<div class="empty"><p>ยังไม่มีรายการในตะกร้า</p><p>ไปเลือกเมนูอร่อย ๆ กันค่ะ</p><button class="outline-button" style="max-width:180px;margin:20px auto 0" data-nav="menu">ดูเมนูอาหาร</button></div>`}`;
 }
 
 function renderCheckout() {
-  if (!cart.length || !table) { screen = "cart"; renderCart(); return; }
+  if (!cart.length || !table || hasUnavailableItems()) { screen = "cart"; renderCart(); return; }
   app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="cart">${icon("back")} กลับไปตะกร้า</button><h1>ชำระเงิน</h1><p>อีกนิดเดียวก็ได้อิ่มอร่อยแล้ว</p></div><div class="demo-banner"><strong>การชำระเงินจำลอง</strong> · ไม่มีการตัดเงินจริง และร้านจะไม่ได้รับออเดอร์นี้</div><div class="content-layout"><section class="panel"><h2>ช่องทางชำระเงิน</h2><label class="payment-option"><input type="radio" name="payment" checked><span class="payment-icon">▦</span><span><strong>ชำระเงินออนไลน์ (จำลอง)</strong><small>ทดลองขั้นตอนชำระเงิน โดยไม่มีการโอนเงินจริง</small></span></label><p class="demo-note" style="text-align:left">สำหรับการใช้งานจริง ต้องเชื่อมต่อผู้ให้บริการชำระเงินและยืนยันผลกับระบบร้าน</p><div class="summary-row" style="margin-top:24px"><span>สั่งสำหรับ</span><strong>โต๊ะ ${escapeHTML(table)}</strong></div></section>${summary("ยืนยันและจำลองชำระเงิน", "pay")}</div>`;
 }
 
@@ -126,22 +171,38 @@ function showItem(id) {
   currentItem = menu.find(item => item.id === id);
   if (!currentItem) return;
   dialogQuantity = 1;
-  const drink = currentItem.category === "เครื่องดื่ม";
-  dialog.innerHTML = `<img class="dialog-photo" src="${currentItem.image}" alt=""><button class="dialog-close" data-action="close-dialog" aria-label="ปิด">${icon("close")}</button><div class="dialog-body"><div class="dialog-heading"><h2 id="dialog-title">${currentItem.name}</h2><span class="price">${money(currentItem.price)}</span></div><p>${currentItem.description}</p>
-    <div class="option-heading"><span>${drink ? "ระดับความหวาน" : "ระดับความเผ็ด"}</span><small>เลือก 1 ระดับ</small></div>
-    ${(drink ? ["หวานปกติ", "หวานน้อย", "ไม่หวาน"] : ["เผ็ดปกติ", "เผ็ดน้อย", "ไม่เผ็ด"]).map((label, index) => `<label class="option"><span><input type="radio" name="preference" value="${label}" ${index === 0 ? "checked" : ""}>${label}</span></label>`).join("")}
-    <div class="option-heading"><span>เพิ่มเติม</span><small>เลือกได้ตามต้องการ</small></div>
-    ${drink ? `<label class="option"><span><input type="checkbox" name="extra" value="เพิ่มช็อตชา" data-price="10">เพิ่มช็อตชา</span><span>+ ฿10</span></label>` : `<label class="option"><span><input type="checkbox" name="extra" value="ไข่ดาว" data-price="15">ไข่ดาว</span><span>+ ฿15</span></label><label class="option"><span><input type="checkbox" name="extra" value="พิเศษ" data-price="20">เพิ่มปริมาณพิเศษ</span><span>+ ฿20</span></label>`}
+  const isNoodle = currentItem.type === "noodle";
+  const isRice = currentItem.type === "rice";
+  const hasEggExtras = isRice || currentItem.type === "rice-fish";
+  const hasSize = currentItem.specialPrice !== undefined;
+  const hasFreeEgg = isNoodle || currentItem.type === "recommended-noodle";
+  dialog.innerHTML = `<img class="dialog-photo" src="${currentItem.image}" alt=""><button class="dialog-close" data-action="close-dialog" aria-label="ปิด">${icon("close")}</button><div class="dialog-body"><div class="dialog-heading"><h2 id="dialog-title">${currentItem.name}</h2><span class="price" id="dialog-unit-price">${money(currentItem.price)}</span></div><p>${currentItem.description}</p>
+    ${hasFreeEgg ? `<div class="egg-note">✳ ไข่ลาวาฟรี 1 ฟองทุกชาม</div>` : ""}
+    ${hasEggExtras ? `<p class="image-note">ภาพประกอบอาจแสดงไข่หรือเนื้อที่ต่างจากที่เลือก ไข่สั่งเพิ่มฟองละ ฿10</p>` : ""}
+    ${isRice ? `<div class="select-field"><label for="protein">เลือกเนื้อ</label><select id="protein" name="protein">${riceProteins.map(protein => `<option value="${protein.name}">${protein.name} · ธรรมดา ${money(protein.price)} / พิเศษ ${money(protein.specialPrice)}</option>`).join("")}</select></div><div class="select-field"><label for="spice">ระดับความเผ็ด</label><select id="spice" name="spice"><option value="เผ็ดน้อย">เผ็ดน้อย</option><option value="เผ็ดกลาง">เผ็ดกลาง</option><option value="เผ็ดมาก">เผ็ดมาก</option></select></div>` : ""}
+    ${hasSize ? `<fieldset class="choice-field"><legend>ขนาด</legend><label class="option"><span><input type="radio" name="size" value="ธรรมดา" checked>ธรรมดา</span><span data-size-price="normal">${money(currentItem.price)}</span></label><label class="option"><span><input type="radio" name="size" value="พิเศษ">พิเศษ</span><span data-size-price="special">${money(currentItem.specialPrice)}</span></label></fieldset>` : ""}
+    ${isNoodle ? `<div class="select-field"><label for="noodle">เส้นก๋วยเตี๋ยว</label><select id="noodle" name="noodle">${noodles.map(noodle => `<option value="${noodle}">${noodle}${noodle === "มาม่า" ? " (+฿6)" : ""}</option>`).join("")}</select></div><div class="select-field"><label for="broth">น้ำก๋วยเตี๋ยว</label><select id="broth" name="broth">${broths.map(broth => `<option value="${broth}">${broth}</option>`).join("")}</select></div>` : ""}
+    ${hasEggExtras ? `<fieldset class="choice-field"><legend>ไข่เพิ่มเติม</legend>${["ไข่ดาว", "ไข่ลาวา", "ไข่เจียว"].map(egg => `<label class="option"><span><input type="checkbox" name="extra" value="${egg}" data-price="10">${egg}</span><span>+ ฿10</span></label>`).join("")}</fieldset>` : ""}
     <div class="dialog-bottom"><div class="quantity"><button data-action="dialog-minus" aria-label="ลดจำนวน">${icon("minus")}</button><span id="dialog-quantity">1</span><button data-action="dialog-plus" aria-label="เพิ่มจำนวน">${icon("plus")}</button></div><button class="primary-button" data-action="add-to-cart">เพิ่มลงตะกร้า · <span id="dialog-total">${money(currentItem.price)}</span></button></div></div>`;
   dialog.showModal();
 }
 
 function dialogPrice() {
-  const extras = [...dialog.querySelectorAll('input[name="extra"]:checked')];
-  return currentItem.price + extras.reduce((sum, extra) => sum + Number(extra.dataset.price), 0);
+  const size = dialog.querySelector('input[name="size"]:checked');
+  const protein = riceProteins.find(item => item.name === dialog.querySelector('select[name="protein"]')?.value);
+  const basePrice = size?.value === "พิเศษ" ? (protein?.specialPrice ?? currentItem.specialPrice) : (protein?.price ?? currentItem.price);
+  const noodle = dialog.querySelector('select[name="noodle"]');
+  const extras = [...dialog.querySelectorAll('input[name="extra"]:checked')].reduce((sum, item) => sum + Number(item.dataset.price), 0);
+  return basePrice + (noodle?.value === "มาม่า" ? 6 : 0) + extras;
 }
 function updateDialog() {
+  const protein = riceProteins.find(item => item.name === dialog.querySelector('select[name="protein"]')?.value);
+  if (protein) {
+    dialog.querySelector('[data-size-price="normal"]').textContent = money(protein.price);
+    dialog.querySelector('[data-size-price="special"]').textContent = money(protein.specialPrice);
+  }
   dialog.querySelector("#dialog-quantity").textContent = dialogQuantity;
+  dialog.querySelector("#dialog-unit-price").textContent = money(dialogPrice());
   dialog.querySelector("#dialog-total").textContent = money(dialogPrice() * dialogQuantity);
 }
 
@@ -163,16 +224,24 @@ document.addEventListener("click", event => {
     case "dialog-minus": dialogQuantity = Math.max(1, dialogQuantity - 1); updateDialog(); break;
     case "dialog-plus": dialogQuantity++; updateDialog(); break;
     case "add-to-cart": {
-      const options = [dialog.querySelector('input[name="preference"]:checked').value, ...[...dialog.querySelectorAll('input[name="extra"]:checked')].map(input => input.value)];
+      const options = [
+        dialog.querySelector('input[name="size"]:checked')?.value,
+        dialog.querySelector('select[name="noodle"]')?.value,
+        dialog.querySelector('select[name="broth"]')?.value,
+        dialog.querySelector('select[name="protein"]')?.value,
+        dialog.querySelector('select[name="spice"]')?.value,
+        ...[...dialog.querySelectorAll('input[name="extra"]:checked')].map(item => item.value),
+        currentItem.type === "noodle" || currentItem.type === "recommended-noodle" ? "ไข่ลาวาฟรี 1 ฟอง" : null,
+      ].filter(Boolean);
       const unitPrice = dialogPrice();
       const existing = cart.find(item => item.id === currentItem.id && JSON.stringify(item.options) === JSON.stringify(options));
       if (existing) existing.quantity += dialogQuantity;
       else cart.push({ id: currentItem.id, name: currentItem.name, image: currentItem.image, unitPrice, options, quantity: dialogQuantity });
       saveCart(); updateChrome(); dialog.close(); notice("เพิ่มเมนูลงตะกร้าแล้ว"); break;
     }
-    case "checkout": if (cart.length && table) navigate("checkout"); break;
+    case "checkout": if (cart.length && table && !hasUnavailableItems()) navigate("checkout"); break;
     case "pay":
-      if (!cart.length || !table) break;
+      if (!cart.length || !table || hasUnavailableItems()) break;
       orders.unshift({ id: Date.now().toString().slice(-6), table, items: cart, total: cartTotal(), createdAt: Date.now() });
       saveOrders(); cart = []; saveCart(); navigate("orders"); break;
   }
@@ -180,7 +249,7 @@ document.addEventListener("click", event => {
 
 document.addEventListener("input", event => {
   if (event.target.id === "search") { search = event.target.value; foodCards(); }
-  if (event.target.name === "extra") updateDialog();
+  if (["size", "noodle", "protein", "extra"].includes(event.target.name)) updateDialog();
 });
 
 document.addEventListener("submit", event => {

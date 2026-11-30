@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f3">
+  <title>ครัวละมุน | สั่งอาหารที่โต๊ะ</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2ZM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></symbol>
+  </svg>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="ครัวละมุน หน้าหลัก">
+        <span class="brand-mark">ล<span>✳</span></span>
+        <span><strong>ครัวละมุน</strong><small>KH RUA LAMOON</small></span>
+      </a>
+      <div class="sidebar-label">ยินดีต้อนรับ</div>
+      <nav class="side-nav" aria-label="เมนูหลัก">
+        <button data-nav="menu" class="active"><svg><use href="#i-grid"/></svg> เมนูอาหาร <span>›</span></button>
+        <button data-nav="cart"><svg><use href="#i-bag"/></svg> ตะกร้าของฉัน <span class="nav-count" data-cart-count>0</span></button>
+        <button data-nav="orders"><svg><use href="#i-receipt"/></svg> ติดตามออเดอร์ <span>›</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="side-note"><span>✳</span><strong>อร่อยง่าย ๆ<br>ได้ที่โต๊ะของคุณ</strong><p>เลือกเมนูโปรด แล้วปล่อยให้เป็นหน้าที่ของเรา</p></div>
+        <div class="side-footer">MADE WITH <span>♥</span> & GOOD FOOD</div>
+      </div>
+    </aside>
+    <div class="main-shell">
+      <header class="topbar">
+        <a class="mobile-brand" href="/"><span class="brand-mark">ล<span>✳</span></span><strong>ครัวละมุน</strong></a>
+        <div class="top-greeting"><span class="greeting-dot"></span> สวัสดีค่ะ ยินดีต้อนรับสู่ครัวละมุน</div>
+        <div class="top-actions">
+          <div class="table-pill"><span class="table-icon">▦</span><span>คุณกำลังนั่งที่ <strong data-table-label>ยังไม่ระบุโต๊ะ</strong></span></div>
+          <button class="header-cart" data-nav="cart" aria-label="เปิดตะกร้า"><svg><use href="#i-bag"/></svg><span data-cart-count>0</span></button>
+        </div>
+      </header>
+      <main id="app" tabindex="-1"></main>
+      <footer class="footer"><span>© 2026 ครัวละมุน · อาหารดี ๆ สำหรับวันดี ๆ</span><span>ปรุงด้วยความใส่ใจในทุกจาน <span class="footer-heart">♥</span></span></footer>
+    </div>
+  </div>
+  <nav class="mobile-nav" aria-label="เมนูหลัก">
+    <button data-nav="menu" class="active"><svg><use href="#i-grid"/></svg><span>เมนูอาหาร</span></button>
+    <button data-nav="cart"><span class="mobile-cart-icon"><svg><use href="#i-bag"/></svg><b data-cart-count>0</b></span><span>ตะกร้า</span></button>
+    <button data-nav="orders"><svg><use href="#i-receipt"/></svg><span>ออเดอร์</span></button>
+  </nav>
+  <dialog id="item-dialog" class="item-dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

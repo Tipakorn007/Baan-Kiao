@@ -71,7 +71,7 @@ function foodCards() {
 
 function renderMenu() {
   app.innerHTML = `${tableNotice()}<section class="hero">
-    <div class="hero-copy"><div class="eyebrow">WELCOME TO KINTIETOH</div><h1>ความอร่อยง่าย ๆ<br><span>เริ่มได้ที่โต๊ะคุณ</span></h1><p>อาหารจานโปรด ปรุงสดใหม่ด้วยความใส่ใจ<br>พร้อมเสิร์ฟความสุขในทุก ๆ วัน</p><div class="hero-tag">✳ &nbsp; อร่อยได้เลย ไม่ต้องรอ</div></div>
+    <div class="hero-copy"><div class="eyebrow">WELCOME TO BAAN KIAO</div><h1>ความอร่อยง่าย ๆ<br><span>เริ่มได้ที่โต๊ะคุณ</span></h1><p>อาหารจานโปรด ปรุงสดใหม่ด้วยความใส่ใจ<br>พร้อมเสิร์ฟความสุขในทุก ๆ วัน</p><div class="hero-tag">✳ &nbsp; อร่อยได้เลย ไม่ต้องรอ</div></div>
     <img class="hero-image" src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85" alt="อาหารพร้อมเสิร์ฟ"><span class="hero-flower">✳</span>
   </section>
   <div class="section-heading"><div><h2>วันนี้รับอะไรดีคะ <span style="color:#d3ad79">✳</span></h2><p>เลือกความอร่อยที่ใช่ ในแบบที่คุณชอบ</p></div><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="ค้นหาเมนูที่อยากทาน..." aria-label="ค้นหาเมนูอาหาร" value="${escapeHTML(search)}"></label></div>

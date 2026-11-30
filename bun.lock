@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "kintietoh",
+      "name": "baan-kiao",
       "devDependencies": {
         "@types/bun": "latest",
       },

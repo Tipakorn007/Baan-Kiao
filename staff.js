@@ -5,6 +5,8 @@ const api = window.restaurantAPI;
 const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const money = amount => `฿${amount.toLocaleString("th-TH")}`;
 const statuses = { pending: "รอรับออเดอร์", accepted: "รับออเดอร์แล้ว", cooking: "กำลังปรุง", serving: "กำลังนำมาเสิร์ฟ", cancelled: "ยกเลิกแล้ว" };
+const aliasKey = "baan-kiao-staff-alias";
+const validAlias = value => /^[a-z0-9._-]{2,32}$/i.test(value);
 let orders = [];
 let busy = false;
 let stale = false;
@@ -14,9 +16,25 @@ function showMessage(text) {
   message.hidden = !text;
 }
 
+function readAlias() {
+  const raw = localStorage.getItem(aliasKey);
+  if (!raw) return null;
+  const saved = JSON.parse(raw);
+  if (!saved || typeof saved.name !== "string" || !validAlias(saved.name) || typeof saved.email !== "string" || !saved.email.includes("@")) {
+    throw new Error("Invalid saved staff alias");
+  }
+  return saved;
+}
+
 function loginView() {
   signOut.hidden = true;
-  content.innerHTML = `<section class="panel staff-login"><h1>เข้าสู่ระบบร้าน</h1><p>สำหรับพนักงานที่ได้รับสิทธิ์เท่านั้น</p><form id="staff-login"><label>อีเมล<input type="email" name="email" autocomplete="username" required></label><label>รหัสผ่าน<input type="password" name="password" autocomplete="current-password" required></label><button class="primary-button">เข้าสู่ระบบ</button></form></section>`;
+  let saved = null;
+  try { saved = readAlias(); }
+  catch (error) {
+    console.error("Could not read staff username", error);
+    showMessage("อ่านชื่อผู้ใช้ที่บันทึกไม่ได้ กรุณาใช้อีเมลเข้าสู่ระบบหรือตรวจสอบการตั้งค่าเบราว์เซอร์");
+  }
+  content.innerHTML = `<section class="panel staff-login"><span class="staff-eyebrow">BAAN KIAO · STAFF</span><h1>เข้าสู่ระบบร้าน</h1><p>จัดการออเดอร์และตรวจสอบยอดของแต่ละโต๊ะได้ที่นี่</p><form id="staff-login"><label>อีเมลหรือชื่อผู้ใช้<input type="text" name="identity" autocomplete="username" required placeholder="${saved ? "ชื่อผู้ใช้หรืออีเมล" : "อีเมลพนักงาน"}" autocapitalize="none" spellcheck="false"></label><label>รหัสผ่าน<input type="password" name="password" autocomplete="current-password" required placeholder="รหัสผ่านเดิม"></label><details class="staff-alias-settings"><summary>ตั้งชื่อผู้ใช้สั้น ๆ บนเครื่องนี้</summary><p>ครั้งแรกให้ใส่อีเมลและรหัสผ่านเดิมด้านบน แล้วตั้งชื่อด้านล่าง ระบบจะบันทึกชื่อและอีเมลในเบราว์เซอร์นี้เท่านั้น ไม่บันทึกรหัสผ่าน</p><label>ชื่อผู้ใช้ใหม่ (ไม่บังคับ)<input type="text" name="alias" maxlength="32" autocomplete="off" placeholder="เช่น staff" autocapitalize="none" spellcheck="false"></label><small>ใช้ตัวอักษรอังกฤษ ตัวเลข จุด ขีด หรือขีดล่าง 2–32 ตัว${saved ? " · ชื่อใหม่จะแทนชื่อเดิม" : ""}</small></details><button class="primary-button">เข้าสู่ระบบ</button></form>${saved ? `<p class="staff-alias-saved">ชื่อที่บันทึกไว้: <strong>${escapeHTML(saved.name)}</strong></p><button class="staff-forget-alias" type="button" data-forget-alias>ลบชื่อผู้ใช้ออกจากเครื่องนี้</button>` : ""}<p class="staff-login-note">ใช้เฉพาะเครื่องที่ไว้ใจได้ · ยังต้องใช้รหัสผ่านเดิม</p></section>`;
 }
 
 function orderCard(order) {
@@ -25,32 +43,56 @@ function orderCard(order) {
     : order.status === "accepted"
       ? `<button data-status="cooking" data-id="${escapeHTML(order.id)}">เริ่มปรุง</button>`
       : order.status === "cooking" ? `<button data-status="serving" data-id="${escapeHTML(order.id)}">กำลังนำไปเสิร์ฟ</button>` : "";
-  const cancel = !order.paidAt && order.status !== "cancelled" ? `<button data-status="cancelled" data-id="${escapeHTML(order.id)}">ยกเลิกออเดอร์</button>` : "";
-  return `<article class="staff-order"><div class="staff-order-heading"><strong>${escapeHTML(statuses[order.status] || "ไม่ทราบสถานะ")}</strong><span>${new Date(order.createdAt).toLocaleString("th-TH")}</span></div><div class="order-items">${order.items.map(item => `<div><span>${escapeHTML(item.name)} × ${item.quantity}<br><small>${escapeHTML(item.options.join(" · "))}</small></span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join("")}</div><div class="staff-order-heading"><strong>${money(order.total)}</strong><span>ออเดอร์ #${escapeHTML(order.id.slice(0, 8))}</span></div><div class="staff-actions">${action}${cancel}</div></article>`;
+  const cancel = !order.paidAt && order.status !== "cancelled" ? `<button class="staff-cancel" data-status="cancelled" data-id="${escapeHTML(order.id)}">ยกเลิกออเดอร์</button>` : "";
+  return `<article class="staff-order"><div class="staff-order-heading"><span class="staff-status staff-status-${escapeHTML(order.status)}">${escapeHTML(statuses[order.status] || "ไม่ทราบสถานะ")}</span><span>${new Date(order.createdAt).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}</span></div><div class="staff-order-id">ออเดอร์ #${escapeHTML(order.id.slice(0, 8))}</div><div class="order-items">${order.items.map(item => `<div><span><strong>${escapeHTML(item.name)} × ${item.quantity}</strong><br><small>${escapeHTML(item.options.join(" · "))}</small></span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join("")}</div><div class="staff-order-sum"><span>รวมออเดอร์</span><strong>${money(order.total)}</strong></div>${action || cancel ? `<div class="staff-actions">${action}${cancel}</div>` : ""}</article>`;
 }
 
 function renderDashboard() {
+  const openPanels = new Map([...content.querySelectorAll("details[data-panel]")].map(panel => [panel.dataset.panel, panel.open]));
+  const focused = document.activeElement;
+  const focusKey = focused?.closest("#staff-content") && focused.dataset ? { status: focused.dataset.status, id: focused.dataset.id, settle: focused.dataset.settle, refresh: focused.hasAttribute("data-refresh"), panel: focused.parentElement?.dataset.panel, container: focused.closest("details[data-panel]")?.dataset.panel } : null;
   signOut.hidden = false;
   const active = orders.filter(order => !order.paidAt && order.status !== "cancelled");
-  const tables = [...new Set(active.map(order => order.table))].sort((a, b) => a - b);
+  const tables = [...new Set(active.map(order => order.table))].sort((a, b) => {
+    const pending = table => active.some(order => order.table === table && order.status === "pending");
+    return Number(pending(b)) - Number(pending(a)) || a - b;
+  });
   const history = orders.filter(order => order.paidAt || order.status === "cancelled");
-  content.innerHTML = `<div class="staff-title"><div><h1>ออเดอร์ของร้าน</h1><p>อัปเดตอัตโนมัติทุก 10 วินาที</p></div><button class="outline-button" data-refresh>รีเฟรช</button></div><section><h2>โต๊ะที่มีออเดอร์</h2>${tables.length ? `<div class="staff-tables">${tables.map(table => {
+  const pendingCount = active.filter(order => order.status === "pending").length;
+  const paidInProgress = history.filter(order => order.paidAt && (order.status === "accepted" || order.status === "cooking")).length;
+  const totalAccepted = active.filter(order => order.status !== "pending").reduce((sum, order) => sum + order.total, 0);
+  content.innerHTML = `<div class="staff-title"><div><span class="staff-eyebrow">ภาพรวมร้าน</span><h1>จัดการออเดอร์</h1><p>ตรวจสอบรายการ รับออเดอร์ และสรุปยอดแต่ละโต๊ะ</p></div><div class="staff-refresh"><span class="${stale ? "staff-sync-error" : "staff-sync"}">${stale ? "ข้อมูลอาจไม่เป็นปัจจุบัน" : "อัปเดตอัตโนมัติทุก 10 วินาที"}</span><button class="outline-button" data-refresh>รีเฟรชข้อมูล</button></div></div>
+  <section class="staff-overview" aria-label="สรุปออเดอร์"><div><span>รอรับออเดอร์</span><strong>${pendingCount}</strong><small>ออเดอร์</small></div><div><span>โต๊ะที่มีออเดอร์</span><strong>${tables.length}</strong><small>โต๊ะ</small></div><div><span>ยอดที่รับแล้ว</span><strong>${money(totalAccepted)}</strong><small>ยังไม่รวมออเดอร์ที่รอรับ</small></div></section>
+  <section class="staff-current"><div class="staff-section-heading"><div><h2>ออเดอร์แต่ละโต๊ะ</h2><p>โต๊ะที่มีออเดอร์รอรับจะแสดงก่อน</p></div><span>${tables.length} โต๊ะ</span></div>${tables.length ? `<div class="staff-tables">${tables.map(table => {
     const tableOrders = active.filter(order => order.table === table);
     const pending = tableOrders.some(order => order.status === "pending");
+    const pendingAtTable = tableOrders.filter(order => order.status === "pending").length;
     const total = tableOrders.filter(order => order.status !== "pending").reduce((sum, order) => sum + order.total, 0);
-    return `<section class="panel staff-table"><div class="staff-table-heading"><h3>โต๊ะ ${table}</h3><span>${tableOrders.length} ออเดอร์</span></div>${tableOrders.map(orderCard).join("")}<div class="staff-total"><strong>ยอดที่รับแล้ว</strong><strong>${money(total)}</strong></div>${pending ? '<p class="staff-warning">รับหรือปฏิเสธออเดอร์ที่รอก่อนบันทึกการชำระเงิน</p>' : ""}<button class="primary-button" data-settle="${table}" data-total="${total}" ${pending || !total || stale ? "disabled" : ""}>บันทึกว่าชำระแล้ว · ${money(total)}</button></section>`;
-  }).join("")}</div>` : '<div class="empty">ยังไม่มีออเดอร์ที่ค้างอยู่</div>'}</section><section class="staff-history"><h2>ประวัติชำระเงินและออเดอร์ที่ยกเลิก</h2><p>แสดงรายการล่าสุดไม่เกิน 200 ออเดอร์</p>${history.length ? history.map(order => `<section class="panel staff-history-card"><h3>โต๊ะ ${order.table} · ${order.paidAt ? `ชำระแล้ว ${new Date(order.paidAt).toLocaleString("th-TH")}` : "ยกเลิกแล้ว"}</h3>${orderCard(order)}</section>`).join("") : '<div class="empty">ยังไม่มีประวัติ</div>'}</section>`;
+    const sorted = [...tableOrders].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
+    return `<details class="panel staff-table" data-panel="table-${table}" ${openPanels.get(`table-${table}`) !== false ? "open" : ""}><summary class="staff-table-heading"><span class="staff-table-number"><span>โต๊ะ</span><strong>${table}</strong></span><span class="staff-table-meta"><strong>${tableOrders.length} ออเดอร์</strong><small>${pending ? `รอรับ ${pendingAtTable} ออเดอร์` : "ไม่มีออเดอร์รอรับ"}</small></span><span class="staff-chevron" aria-hidden="true">⌄</span></summary><div class="staff-table-body">${sorted.map(orderCard).join("")}<div class="staff-total"><span><strong>ยอดที่รับแล้ว</strong><small>ไม่รวมออเดอร์ที่รอรับ</small></span><strong>${money(total)}</strong></div>${pending ? '<p class="staff-warning">กรุณารับหรือยกเลิกออเดอร์ที่รอรับทั้งหมดก่อนบันทึกการชำระเงิน</p>' : '<p class="staff-payment-note">ตรวจสอบยอดและรับเงินจริงก่อนกดบันทึก</p>'}<button class="primary-button" data-settle="${table}" data-total="${total}" ${pending || !total || stale ? "disabled" : ""}>บันทึกว่าชำระแล้ว · ${money(total)}</button></div></details>`;
+  }).join("")}</div>` : '<div class="empty staff-empty"><strong>ยังไม่มีออเดอร์ที่ค้างอยู่</strong><p>เมื่อมีลูกค้าสั่งอาหาร รายการจะแสดงที่นี่</p></div>'}</section>
+  <details class="staff-history panel" data-panel="history" ${openPanels.has("history") ? (openPanels.get("history") ? "open" : "") : (paidInProgress ? "open" : "")}><summary><span><strong>ประวัติออเดอร์</strong><small>ชำระแล้วและยกเลิก · ล่าสุดไม่เกิน 200 ออเดอร์${paidInProgress ? ` · ชำระแล้ว ยังรอปรุงหรือเสิร์ฟ ${paidInProgress} ออเดอร์` : ""}</small></span><span class="staff-history-count">${history.length} รายการ <span class="staff-chevron" aria-hidden="true">⌄</span></span></summary><div class="staff-history-list">${history.length ? history.map(order => `<section class="staff-history-card"><h3>โต๊ะ ${order.table} · ${order.paidAt ? `ชำระแล้ว ${new Date(order.paidAt).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}` : "ยกเลิกแล้ว"}</h3>${orderCard(order)}</section>`).join("") : '<div class="empty">ยังไม่มีประวัติ</div>'}</div></details>`;
   if (stale) content.querySelectorAll("[data-status]").forEach(button => { button.disabled = true; });
+  if (focusKey) {
+    const target = focusKey.panel ? content.querySelector(`details[data-panel="${focusKey.panel}"] > summary`)
+      : [...content.querySelectorAll("button")].find(button => focusKey.refresh ? button.hasAttribute("data-refresh")
+        : focusKey.settle ? button.dataset.settle === focusKey.settle
+          : focusKey.id && button.dataset.id === focusKey.id && button.dataset.status === focusKey.status);
+    const fallback = focusKey.container && content.querySelector(`details[data-panel="${focusKey.container}"] > summary`);
+    (target || fallback || content.querySelector("[data-refresh]"))?.focus({ preventScroll: true });
+  }
 }
 
 async function refresh() {
   if (busy || !api.hasSession()) return;
   busy = true;
   try {
-    orders = await api.staff("restaurant_staff_orders");
+    const updated = await api.staff("restaurant_staff_orders");
+    const changed = JSON.stringify(updated) !== JSON.stringify(orders) || stale || signOut.hidden;
+    orders = updated;
     stale = false;
     showMessage("");
-    renderDashboard();
+    if (changed) renderDashboard();
   } catch (error) {
     console.error("Could not load staff orders", error);
     stale = true;
@@ -71,15 +113,44 @@ document.addEventListener("submit", async event => {
   if (busy) return;
   const form = event.target;
   const submit = form.querySelector("button");
+  const identity = form.elements.identity.value.trim();
+  const alias = form.elements.alias.value.trim();
+  if (alias && !validAlias(alias)) {
+    showMessage("ชื่อผู้ใช้ต้องมี 2–32 ตัว ใช้อักษรอังกฤษ ตัวเลข จุด ขีด หรือขีดล่างเท่านั้น");
+    form.elements.alias.focus();
+    return;
+  }
+  let email = identity;
+  if (!identity.includes("@")) {
+    try {
+      const saved = readAlias();
+      if (!saved || saved.name.toLowerCase() !== identity.toLowerCase()) {
+        showMessage("ไม่พบชื่อผู้ใช้บนเครื่องนี้ กรุณาใช้อีเมลเดิมเข้าสู่ระบบและตั้งชื่อก่อน");
+        return;
+      }
+      email = saved.email;
+    } catch (error) {
+      console.error("Could not read staff username", error);
+      showMessage("อ่านชื่อผู้ใช้ที่บันทึกไม่ได้ กรุณาใช้อีเมลเข้าสู่ระบบ");
+      return;
+    }
+  }
   busy = true;
   submit.disabled = true;
   showMessage("");
   try {
-    await api.signIn(form.elements.email.value, form.elements.password.value);
+    await api.signIn(email, form.elements.password.value);
     orders = await api.staff("restaurant_staff_orders");
     form.elements.password.value = "";
     stale = false;
     renderDashboard();
+    if (alias) {
+      try { localStorage.setItem(aliasKey, JSON.stringify({ name: alias, email })); }
+      catch (error) {
+        console.error("Could not save staff username", error);
+        showMessage("เข้าสู่ระบบแล้ว แต่บันทึกชื่อผู้ใช้ไม่ได้ กรุณาตรวจสอบการตั้งค่าเบราว์เซอร์");
+      }
+    }
   } catch (error) {
     console.error("Staff sign-in failed", error);
     api.clearSession();
@@ -91,6 +162,19 @@ document.addEventListener("submit", async event => {
 document.addEventListener("click", async event => {
   const button = event.target.closest("button");
   if (!button || busy) return;
+  if (button.hasAttribute("data-forget-alias")) {
+    try {
+      localStorage.removeItem(aliasKey);
+      showMessage("");
+      loginView();
+      showMessage("ลบชื่อผู้ใช้ออกจากเครื่องนี้แล้ว บัญชีและรหัสผ่านยังใช้ได้ตามเดิม");
+      content.querySelector('[name="identity"]').focus();
+    } catch (error) {
+      console.error("Could not remove staff username", error);
+      showMessage("ลบชื่อผู้ใช้ไม่สำเร็จ กรุณาตรวจสอบการตั้งค่าเบราว์เซอร์");
+    }
+    return;
+  }
   if (button.hasAttribute("data-refresh")) { await refresh(); return; }
   if (button === signOut) {
     busy = true;

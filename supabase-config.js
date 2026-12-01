@@ -2,4 +2,5 @@
 window.restaurantConfig = {
   url: "https://zkkunjkzchnkoardthkv.supabase.co",
   publishableKey: "sb_publishable_GTPdfnCZnVIMDZoHsMC2jA_tsgCVbWr",
+  demoMode: false,
 };

@@ -61,6 +61,11 @@ const params = new URLSearchParams(location.search);
 const tableToken = new URLSearchParams(location.hash.slice(1)).get("token");
 const validUuid = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 const validTableToken = validUuid(tableToken);
+const restaurantConfig = window.restaurantConfig ?? {};
+const localDevelopmentHost = ["localhost", "127.0.0.1"].includes(location.hostname);
+const demoMode = restaurantConfig.demoMode === true && localDevelopmentHost;
+const liveMode = !demoMode;
+const liveConfigReady = window.restaurantAPI?.configured === true;
 let table = validTable(params.get("table")) ? params.get("table") : "";
 let screen = "menu";
 let category = "ทั้งหมด";
@@ -70,9 +75,9 @@ let currentItem = null;
 let toastTimer;
 const cartKey = () => `lamoon-cart-${table || "unassigned"}`;
 const ordersKey = () => `lamoon-orders-${table || "unassigned"}`;
-const liveMode = Boolean(window.restaurantConfig.url || window.restaurantConfig.publishableKey);
 const liveIdsKey = () => `baan-kiao-order-ids-${table}`;
 const pendingKey = () => `baan-kiao-pending-${table}`;
+const retryOrderAdvice = "ตรวจสอบออเดอร์เดิมก่อนส่งซ้ำ หากยังไม่แน่ใจว่าออเดอร์ถึงร้านหรือไม่ กรุณาเรียกพนักงาน";
 let storageError = false;
 class StorageError extends Error {}
 function storageFailure(error) {
@@ -167,7 +172,9 @@ function notice(message) {
 }
 
 function tableNotice() {
+  if (liveMode && !liveConfigReady) return `<div class="demo-banner" role="alert">ระบบยังไม่พร้อม กรุณาเรียกพนักงาน</div>`;
   if (table) return "";
+  if (liveMode) return `<div class="demo-banner" role="alert"><strong>ยังไม่ได้ระบุหมายเลขโต๊ะ</strong> · กรุณาสแกน QR Code ที่โต๊ะ หรือเรียกพนักงาน</div>`;
   return `<div class="demo-banner"><strong>ยังไม่ได้ระบุหมายเลขโต๊ะ</strong> · สแกน QR Code ที่โต๊ะ หรือกรอกหมายเลขโต๊ะเพื่อทดลองใช้งาน
     <form class="table-form" id="table-form"><input id="table-input" name="table" type="number" min="1" max="999" step="1" placeholder="หมายเลขโต๊ะ เช่น 5" aria-label="หมายเลขโต๊ะ" required><button type="submit">ยืนยันโต๊ะ</button></form></div>`;
 }
@@ -206,11 +213,11 @@ function renderMenu() {
 function summary(buttonLabel, buttonAction) {
   const unavailable = hasUnavailableItems();
   const limitError = cartLimitError();
-  const disabled = !cart.length || !table || unavailable || limitError || (liveMode && (!window.restaurantAPI.configured || !validTableToken));
-  const note = !table ? "กรุณาระบุหมายเลขโต๊ะก่อนดำเนินการ"
-    : unavailable ? "กรุณาลบรายการจากเมนูเดิมก่อนดำเนินการ"
-      : limitError || (liveMode && !window.restaurantAPI.configured ? "ระบบร้านยังไม่พร้อม กรุณาติดต่อพนักงาน"
-        : liveMode && !validTableToken ? "กรุณาสแกน QR Code ใหม่ที่โต๊ะ หรือติดต่อพนักงาน"
+  const disabled = !cart.length || !table || unavailable || limitError || (liveMode && (!liveConfigReady || !validTableToken));
+  const note = liveMode && !liveConfigReady ? "ระบบยังไม่พร้อม กรุณาเรียกพนักงาน"
+    : !table ? (liveMode ? "กรุณาสแกน QR Code ที่โต๊ะก่อนดำเนินการ" : "กรุณาระบุหมายเลขโต๊ะก่อนดำเนินการ")
+      : unavailable ? "กรุณาลบรายการจากเมนูเดิมก่อนดำเนินการ"
+        : limitError || (liveMode && !validTableToken ? "กรุณาสแกน QR Code ใหม่ที่โต๊ะ หรือติดต่อพนักงาน"
           : liveMode ? "ชำระเงินกับพนักงานของร้าน" : "ราคาทั้งหมดเป็นราคาสำหรับต้นแบบ");
   return `<div class="panel"><h2>สรุปรายการ</h2><div class="summary-row"><span>ค่าอาหาร (${cartCount()} รายการ)</span><strong>${money(cartTotal())}</strong></div><div class="summary-row"><span>ค่าบริการ</span><strong>฿0</strong></div><div class="summary-row summary-total"><span>ยอดรวมทั้งหมด</span><strong>${money(cartTotal())}</strong></div><button class="primary-button" data-action="${buttonAction}" ${disabled ? "disabled" : ""}>${buttonLabel} ${icon("arrow")}</button><p class="summary-note">${note}</p></div>`;
 }
@@ -220,7 +227,7 @@ function renderCart() {
 }
 
 function renderCheckout() {
-  if (!cart.length || !table || hasUnavailableItems() || cartLimitError() || (liveMode && (!window.restaurantAPI.configured || !validTableToken))) { screen = "cart"; renderCart(); return; }
+  if (!cart.length || !table || hasUnavailableItems() || cartLimitError() || (liveMode && (!liveConfigReady || !validTableToken))) { screen = "cart"; renderCart(); return; }
   if (liveMode) {
     app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="cart">${icon("back")} กลับไปตะกร้า</button><h1>ยืนยันออเดอร์</h1><p>ตรวจสอบหมายเลขโต๊ะก่อนส่งให้ร้าน</p></div>${submitError ? `<div class="demo-banner" role="alert">${escapeHTML(submitError)}</div>` : ""}<div class="content-layout"><section class="panel"><h2>สั่งสำหรับโต๊ะ ${escapeHTML(table)}</h2><p>ร้านจะกดรับออเดอร์และสรุปยอดรวมให้ชำระกับพนักงาน</p><p>ออเดอร์ที่ส่งแล้วไม่สามารถแก้ไขเองได้ กรุณาติดต่อพนักงานหากต้องการเปลี่ยนรายการ</p></section>${summary(submitting ? "กำลังส่งออเดอร์…" : "ยืนยันส่งออเดอร์", "pay")}</div>`;
     const submit = app.querySelector('[data-action="pay"]');
@@ -245,12 +252,16 @@ function renderOrders() {
 }
 
 function renderLiveOrders() {
+  if (!liveConfigReady) {
+    app.innerHTML = tableNotice();
+    return;
+  }
   const statuses = { pending: "รอร้านรับออเดอร์", accepted: "รับออเดอร์แล้ว", cooking: "กำลังปรุง", serving: "กำลังนำมาเสิร์ฟ", cancelled: "ร้านยกเลิกออเดอร์" };
   app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ติดตามออเดอร์</h1><p>รายการที่สั่งจากแท็บนี้ · โต๊ะ ${escapeHTML(table)}</p></div>${ordersError ? `<div class="demo-banner" role="alert">โหลดออเดอร์ไม่สำเร็จ: ${escapeHTML(ordersError)} <button class="back-link" data-action="refresh-orders">ลองอีกครั้ง</button></div>` : ""}${loadingOrders && !liveOrders.length ? '<div class="empty">กำลังโหลดออเดอร์…</div>' : liveOrders.length ? liveOrders.map(order => `<section class="panel order-card"><h2>${escapeHTML(statuses[order.status] || "ไม่ทราบสถานะ")}</h2><p>ออเดอร์ #${escapeHTML(order.id.slice(0, 8))} · โต๊ะ ${escapeHTML(order.table)}</p><p>${order.paidAt ? "พนักงานบันทึกว่าชำระแล้ว" : "ยังไม่ได้บันทึกการชำระเงิน"} · ${money(order.total)}</p><div class="order-items">${order.items.map(item => `<div><span>${escapeHTML(item.name)} × ${item.quantity}<br><small>${escapeHTML(item.options.join(" · "))}</small></span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join("")}</div></section>`).join("") : '<div class="empty">ยังไม่มีออเดอร์ที่สั่งจากแท็บนี้</div>'}<button class="outline-button" style="margin-top:16px" data-nav="menu">สั่งอาหารเพิ่ม ${icon("arrow")}</button>`;
 }
 
 async function refreshLiveOrders() {
-  if (!liveMode || screen !== "orders" || loadingOrders || storageError) return;
+  if (!liveMode || !liveConfigReady || screen !== "orders" || loadingOrders || storageError) return;
   const requestedTable = table;
   try {
     const ids = read(liveIdsKey(), [], validOrderIds);
@@ -262,7 +273,7 @@ async function refreshLiveOrders() {
   } catch (error) {
     if (error instanceof StorageError) return;
     console.error("Could not load orders", error);
-    ordersError = "ตรวจสอบอินเทอร์เน็ตหรือการตั้งค่าระบบ แล้วลองอีกครั้ง";
+    ordersError = `โหลดออเดอร์ไม่สำเร็จ ตรวจสอบการเชื่อมต่อและลองโหลดใหม่ ${retryOrderAdvice}`;
   } finally {
     loadingOrders = false;
     if (!storageError && screen === "orders" && table === requestedTable) renderLiveOrders();
@@ -270,7 +281,7 @@ async function refreshLiveOrders() {
 }
 
 async function submitLiveOrder() {
-  if (storageError || submitting || !cart.length || !table || hasUnavailableItems() || cartLimitError() || !window.restaurantAPI.configured || !validTableToken) return;
+  if (storageError || submitting || !cart.length || !table || hasUnavailableItems() || cartLimitError() || !liveConfigReady || !validTableToken) return;
   submitting = true;
   submitError = "";
   renderCheckout();
@@ -302,10 +313,11 @@ async function submitLiveOrder() {
       try { removeStored(pendingKey()); }
       catch (storageException) { if (storageException instanceof StorageError) return; throw storageException; }
     }
-    submitError = !rejected ? "ยังยืนยันผลการส่งไม่ได้ กรุณาตรวจสอบการเชื่อมต่อและลองส่งออเดอร์เดิมอีกครั้ง"
-      : uncertainQr ? "QR Code โต๊ะใช้ไม่ได้ และยังยืนยันออเดอร์เดิมไม่ได้ กรุณาติดต่อพนักงานตรวจสอบก่อนสั่งซ้ำ"
+    submitError = !rejected ? `ยังยืนยันผลการส่งไม่ได้ ${retryOrderAdvice}`
+      : uncertainQr ? "QR Code โต๊ะใช้ไม่ได้ และยังยืนยันออเดอร์เดิมไม่ได้"
       : error.message === "Invalid table QR code" ? "QR Code โต๊ะไม่ถูกต้อง กรุณาสแกนใหม่หรือติดต่อพนักงาน"
         : "รายการหรือราคาไม่ถูกต้อง กรุณาตรวจสอบตะกร้าหรือติดต่อร้าน";
+    if (rejected) submitError = `${submitError} ${retryOrderAdvice}`;
     notice(submitError);
   } finally {
     submitting = false;
@@ -433,7 +445,7 @@ function handleClick(event) {
       else cart.push({ id: currentItem.id, name: currentItem.name, image: currentItem.image, unitPrice, options, quantity: dialogQuantity });
       saveCart(); updateChrome(); dialog.close(); notice("เพิ่มเมนูลงตะกร้าแล้ว"); break;
     }
-    case "checkout": if (cart.length && table && !hasUnavailableItems() && !cartLimitError() && (!liveMode || (window.restaurantAPI.configured && validTableToken))) navigate("checkout"); break;
+    case "checkout": if (cart.length && table && !hasUnavailableItems() && !cartLimitError() && (!liveMode || (liveConfigReady && validTableToken))) navigate("checkout"); break;
     case "refresh-orders": refreshLiveOrders(); break;
     case "pay":
       if (!cart.length || !table || hasUnavailableItems()) break;

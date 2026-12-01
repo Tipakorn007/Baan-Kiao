@@ -101,7 +101,7 @@ async function refresh() {
       loginView();
       showMessage("เซสชันหมดอายุหรือไม่มีสิทธิ์ กรุณาเข้าสู่ระบบอีกครั้ง");
     } else {
-      showMessage("โหลดข้อมูลร้านไม่สำเร็จ ตรวจสอบการเชื่อมต่อ แล้วกดรีเฟรช");
+      showMessage("โหลดข้อมูลร้านไม่สำเร็จ ตรวจสอบรายการเดิมก่อนลองใหม่ แล้วกดรีเฟรช หากยังไม่แน่ใจให้แจ้งผู้ดูแลร้าน");
       renderDashboard();
     }
   } finally { busy = false; }
@@ -198,7 +198,7 @@ document.addEventListener("click", async event => {
   } catch (error) {
     console.error("Staff action failed", error);
     stale = true;
-    showMessage("บันทึกไม่สำเร็จหรือข้อมูลเปลี่ยนแล้ว กรุณารีเฟรชและตรวจสอบสถานะก่อนทำรายการอีกครั้ง");
+    showMessage("บันทึกไม่สำเร็จหรือข้อมูลเปลี่ยนแล้ว กรุณาตรวจสอบรายการเดิมก่อนทำซ้ำ แล้วรีเฟรช หากยังไม่แน่ใจให้แจ้งผู้ดูแลร้าน");
     renderDashboard();
   } finally { busy = false; }
 });

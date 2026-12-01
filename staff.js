@@ -61,7 +61,7 @@ function renderDashboard() {
   const pendingCount = active.filter(order => order.status === "pending").length;
   const paidInProgress = history.filter(order => order.paidAt && (order.status === "accepted" || order.status === "cooking")).length;
   const totalAccepted = active.filter(order => order.status !== "pending").reduce((sum, order) => sum + order.total, 0);
-  content.innerHTML = `<div class="staff-title"><div><span class="staff-eyebrow">ภาพรวมร้าน</span><h1>จัดการออเดอร์</h1><p>ตรวจสอบรายการ รับออเดอร์ และสรุปยอดแต่ละโต๊ะ</p></div><div class="staff-refresh"><span class="${stale ? "staff-sync-error" : "staff-sync"}">${stale ? "ข้อมูลอาจไม่เป็นปัจจุบัน" : "อัปเดตอัตโนมัติทุก 10 วินาที"}</span><button class="outline-button" data-refresh>รีเฟรชข้อมูล</button></div></div>
+  content.innerHTML = `<div class="staff-title"><div><span class="staff-eyebrow">ภาพรวมร้าน</span><h1>จัดการออเดอร์</h1><p>ตรวจสอบรายการ รับออเดอร์ และสรุปยอดแต่ละโต๊ะ</p></div><div class="staff-refresh"><span class="${stale ? "staff-sync-error" : "staff-sync"}">${stale ? "ข้อมูลอาจไม่เป็นปัจจุบัน" : "อัปเดตอัตโนมัติทุก 5 วินาที"}</span><button class="outline-button" data-refresh>รีเฟรชข้อมูล</button></div></div>
   <section class="staff-overview" aria-label="สรุปออเดอร์"><div><span>รอรับออเดอร์</span><strong>${pendingCount}</strong><small>ออเดอร์</small></div><div><span>โต๊ะที่มีออเดอร์</span><strong>${tables.length}</strong><small>โต๊ะ</small></div><div><span>ยอดที่รับแล้ว</span><strong>${money(totalAccepted)}</strong><small>ยังไม่รวมออเดอร์ที่รอรับ</small></div></section>
   <section class="staff-current"><div class="staff-section-heading"><div><h2>ออเดอร์แต่ละโต๊ะ</h2><p>โต๊ะที่มีออเดอร์รอรับจะแสดงก่อน</p></div><span>${tables.length} โต๊ะ</span></div>${tables.length ? `<div class="staff-tables">${tables.map(table => {
     const tableOrders = active.filter(order => order.table === table);
@@ -206,4 +206,4 @@ document.addEventListener("click", async event => {
 loginView();
 if (!api.configured) showMessage("ยังไม่ได้ตั้งค่า Supabase หรือ API key ไม่ถูกต้อง จึงยังใช้งานระบบร้านไม่ได้");
 else if (api.hasSession()) refresh();
-setInterval(() => { if (!document.hidden && api.hasSession()) refresh(); }, 10000);
+setInterval(() => { if (!document.hidden && api.hasSession()) refresh(); }, 5000);

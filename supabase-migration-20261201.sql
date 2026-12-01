@@ -23,10 +23,6 @@ begin -- เริ่มตรวจคำขอ
   if exists (select 1 from restaurant.orders where id = p_id) then -- การส่งซ้ำด้วยรหัสออเดอร์เดิม
     return restaurant.restaurant_create_order(p_id, p_table, p_items); -- ให้ฟังก์ชันเดิมตรวจโต๊ะและคืนผลเดิมโดยไม่นับเพิ่ม
   end if; -- จบกรณีส่งซ้ำ
-  if (select count(*) from restaurant.orders where table_number = p_table -- นับออเดอร์ใหม่ของโต๊ะนี้
-      and created_at > clock_timestamp() - interval '10 minutes') >= 5 then -- จำกัดไม่เกิน 5 ออเดอร์ใน 10 นาที
-    raise exception 'Table order limit reached'; -- แจ้งว่าเกินขีดจำกัดโดยไม่บันทึกออเดอร์
-  end if; -- จบการตรวจขีดจำกัด
   return restaurant.restaurant_create_order(p_id, p_table, p_items); -- ตรวจรายการและราคาด้วยฟังก์ชันเดิมก่อนบันทึก
 end; -- จบการทำงานของฟังก์ชัน
 $$; -- จบนิยามฟังก์ชัน

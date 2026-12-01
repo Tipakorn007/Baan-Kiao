@@ -351,6 +351,18 @@ main{max-width:90rem}
 .hero h1 span{color:var(--color-brand)}
 .hero p{color:var(--color-text-secondary)}
 
+.footer{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+  align-items:center;
+}
+.footer>span{min-width:0}
+.footer>span:last-child{text-align:right;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .footer{display:block}
+  .footer>span+span{display:none}
+}
+
 .hero{overflow:hidden}
 .hero-copy{width:58%}
 .hero-image-wrap{

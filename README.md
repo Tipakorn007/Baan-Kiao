@@ -37,3 +37,5 @@
 สำหรับ Vercel ให้ตั้ง Build Command เป็น `mkdir -p dist && cp index.html staff.html styles.css app.js staff.js restaurant-api.js supabase-config.js dist/ && cp -r images dist/` และ Output Directory เป็น `dist` แบบอักษรใช้ Google Fonts จึงต้องเชื่อมต่ออินเทอร์เน็ตเพื่อโหลดแบบอักษร
 
 สีธีมของหน้าลูกค้าและหน้าร้านกำหนดรวมกันด้วย CSS variables ใน `:root` ของ `styles.css` หากเปลี่ยนสีพื้นหลังหลัก ให้ปรับ `theme-color` ในไฟล์ HTML ทั้งสองหน้าตามด้วย
+
+หน้าลูกค้าแสดงเมนู 2 คอลัมน์บนจอเล็กกว่า 640px, 3 คอลัมน์ตั้งแต่ 640–1199px และ 4 คอลัมน์ตั้งแต่ 1200px โดยใช้แถบเมนูด้านล่างบนมือถือและแท็บเล็ต ส่วนจอใหญ่ใช้แถบด้านข้าง

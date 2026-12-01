@@ -111,7 +111,7 @@
 .header-cart{width:44px;height:44px}
 .back-link{min-height:44px;font-size:16px}
 
-@media(max-width:1024px){
+@media not all and (min-width:1200px){
   .sidebar,.top-greeting,.header-cart{display:none}
   .mobile-brand{display:flex;min-height:44px;gap:8px;font-size:16px}
   .mobile-brand .brand-mark{width:35px;height:35px;font-size:20px;border-radius:11px}
@@ -128,10 +128,7 @@
   .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
   .search-box input,.select-field select,.table-form input{font-size:16px}
 }
-@media(min-width:600px) and (max-width:1024px){
-  .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:599px){
+@media not all and (min-width:640px){
   .food-name{font-size:16px}
   .food-description{min-height:0;font-size:16px}
   .food-info{padding:12px}
@@ -298,4 +295,27 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,su
   .hero-flower{display:none}
   .hero-tag{max-width:100%}
   .mobile-cart-icon b{right:-13px;top:-8px}
+}
+
+img{max-width:100%;height:auto}
+a[href]{min-height:2.75rem}
+button{min-width:2.75rem;min-height:2.75rem}
+main{max-width:90rem}
+.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(.75rem,1.5vw,1.125rem)}
+.content-layout>*,.order-items div>*{min-width:0;overflow-wrap:anywhere}
+.staff-header{padding-top:calc(.75rem + env(safe-area-inset-top))}
+.sidebar{padding-left:max(1.125rem,env(safe-area-inset-left));padding-top:calc(1.9375rem + env(safe-area-inset-top))}
+
+@media(min-width:640px){
+  .menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:1200px){
+  .menu-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .content-layout>.panel:last-child{position:sticky;top:calc(1.5rem + env(safe-area-inset-top))}
+}
+@media not all and (min-width:1200px){
+  .topbar{height:auto;min-height:calc(4.25rem + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+  main{padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right))}
+  .footer{margin-left:max(1rem,env(safe-area-inset-left));margin-right:max(1rem,env(safe-area-inset-right))}
+  .dialog-body{padding-bottom:max(1.375rem,env(safe-area-inset-bottom))}
 }

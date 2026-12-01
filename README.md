@@ -19,8 +19,9 @@
    ```
 
    ลบบัญชีพนักงานใน Authentication เพื่อเพิกถอนสิทธิ์เมื่อเลิกใช้งาน บัญชี Supabase อื่นที่ไม่ได้อยู่ในรายการพนักงานไม่มีสิทธิ์ดูหรือแก้ไขออเดอร์ร้าน
-4. คัดลอก Project URL และ **publishable key** (หรือ legacy `anon` key) จากหน้าตั้งค่า API ของ Supabase ลงใน `supabase-config.js` ทั้งสองค่า ค่านี้อยู่ใน JavaScript ที่ทุกคนอ่านได้ ห้ามใส่ database password, secret key หรือ service_role key เด็ดขาด
-5. deploy เว็บไซต์เวอร์ชันใหม่และทดสอบด้วย QR ใหม่บนสองอุปกรณ์ตามขั้นตอนด้านล่าง
+4. ใน Authentication > URL Configuration ตั้ง Site URL เป็น `https://baan-kiao.vercel.app/staff.html` และเพิ่ม URL เดียวกันใน Redirect URLs เพื่อให้ลิงก์กู้คืนรหัสผ่านกลับมาที่หน้าเปลี่ยนรหัสผ่านของพนักงาน
+5. คัดลอก Project URL และ **publishable key** (หรือ legacy `anon` key) จากหน้าตั้งค่า API ของ Supabase ลงใน `supabase-config.js` ทั้งสองค่า ค่านี้อยู่ใน JavaScript ที่ทุกคนอ่านได้ ห้ามใส่ database password, secret key หรือ service_role key เด็ดขาด
+6. deploy เว็บไซต์เวอร์ชันใหม่และทดสอบด้วย QR ใหม่บนสองอุปกรณ์ตามขั้นตอนด้านล่าง
 
 ## Migration สำหรับฐานข้อมูลเดิมและ QR ใหม่
 

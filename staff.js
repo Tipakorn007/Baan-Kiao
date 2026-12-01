@@ -9,6 +9,10 @@ const validAlias = value => /^[a-z0-9._-]{2,32}$/i.test(value);
 let orders = [];
 let busy = false;
 let stale = false;
+const recoveryParams = new URLSearchParams(window.location.hash.slice(1));
+const recoveryRequested = recoveryParams.get("type") === "recovery";
+let recoveryToken = recoveryRequested ? recoveryParams.get("access_token") : null;
+if (recoveryRequested) window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
 
 function showMessage(text) {
   message.textContent = text;
@@ -34,6 +38,11 @@ function loginView() {
     showMessage("อ่านชื่อผู้ใช้ที่บันทึกไม่ได้ กรุณาใช้อีเมลเข้าสู่ระบบหรือตรวจสอบการตั้งค่าเบราว์เซอร์");
   }
   content.innerHTML = `<section class="panel staff-login"><span class="staff-eyebrow">บ้านเกี๊ยว · ระบบร้าน</span><h1>เข้าสู่ระบบร้าน</h1><p>จัดการออเดอร์และตรวจสอบยอดของแต่ละโต๊ะได้ที่นี่</p><form id="staff-login"><label>อีเมลหรือชื่อผู้ใช้<input type="text" name="identity" autocomplete="username" required placeholder="${saved ? "ชื่อผู้ใช้หรืออีเมล" : "อีเมลพนักงาน"}" autocapitalize="none" spellcheck="false"></label><label>รหัสผ่าน<input type="password" name="password" autocomplete="current-password" required placeholder="รหัสผ่านเดิม"></label><details class="staff-alias-settings"><summary>ตั้งชื่อผู้ใช้สั้น ๆ บนเครื่องนี้</summary><p>ครั้งแรกให้ใส่อีเมลและรหัสผ่านเดิมด้านบน แล้วตั้งชื่อด้านล่าง ระบบจะบันทึกชื่อและอีเมลในเบราว์เซอร์นี้เท่านั้น ไม่บันทึกรหัสผ่าน</p><label>ชื่อผู้ใช้ใหม่ (ไม่บังคับ)<input type="text" name="alias" maxlength="32" autocomplete="off" placeholder="เช่น staff" autocapitalize="none" spellcheck="false"></label><small>ใช้ตัวอักษรอังกฤษ ตัวเลข จุด ขีด หรือขีดล่าง 2–32 ตัว${saved ? " · ชื่อใหม่จะแทนชื่อเดิม" : ""}</small></details><button class="primary-button">เข้าสู่ระบบ</button></form>${saved ? `<p class="staff-alias-saved">ชื่อที่บันทึกไว้: <strong>${escapeHTML(saved.name)}</strong></p><button class="staff-forget-alias" type="button" data-forget-alias>ลบชื่อผู้ใช้ออกจากเครื่องนี้</button>` : ""}<p class="staff-login-note">ใช้เฉพาะเครื่องที่ไว้ใจได้ · ยังต้องใช้รหัสผ่านเดิม</p></section>`;
+}
+
+function passwordRecoveryView() {
+  signOut.hidden = true;
+  content.innerHTML = `<section class="panel staff-login"><span class="staff-eyebrow">บ้านเกี๊ยว · ระบบร้าน</span><h1>ตั้งรหัสผ่านใหม่</h1><p>ตั้งรหัสผ่านใหม่สำหรับบัญชีพนักงาน</p><form id="staff-password-recovery"><label>รหัสผ่านใหม่<input type="password" name="password" autocomplete="new-password" minlength="8" required></label><label>ยืนยันรหัสผ่านใหม่<input type="password" name="confirmation" autocomplete="new-password" minlength="8" required></label><button class="primary-button">บันทึกรหัสผ่านใหม่</button></form></section>`;
 }
 
 function orderCard(order) {
@@ -107,6 +116,31 @@ async function refresh() {
 }
 
 document.addEventListener("submit", async event => {
+  if (event.target.id === "staff-password-recovery") {
+    event.preventDefault();
+    if (busy) return;
+    const form = event.target;
+    const submit = form.querySelector("button");
+    if (form.elements.password.value !== form.elements.confirmation.value) {
+      showMessage("รหัสผ่านทั้งสองช่องไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง");
+      form.elements.confirmation.focus();
+      return;
+    }
+    busy = true;
+    submit.disabled = true;
+    showMessage("");
+    try {
+      await api.updatePassword(recoveryToken, form.elements.password.value);
+      recoveryToken = null;
+      loginView();
+      showMessage("ตั้งรหัสผ่านใหม่แล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่");
+    } catch (error) {
+      console.error("Password recovery failed", error);
+      showMessage("ตั้งรหัสผ่านไม่สำเร็จ ลิงก์อาจหมดอายุหรือมีปัญหาการเชื่อมต่อ กรุณาขออีเมลกู้คืนใหม่");
+      submit.disabled = false;
+    } finally { busy = false; }
+    return;
+  }
   if (event.target.id !== "staff-login") return;
   event.preventDefault();
   if (busy) return;
@@ -202,7 +236,17 @@ document.addEventListener("click", async event => {
   } finally { busy = false; }
 });
 
-loginView();
-if (!api.configured) showMessage("ยังไม่ได้ตั้งค่า Supabase หรือ API key ไม่ถูกต้อง จึงยังใช้งานระบบร้านไม่ได้");
-else if (api.hasSession()) refresh();
+if (!api.configured) {
+  loginView();
+  showMessage("ยังไม่ได้ตั้งค่า Supabase หรือ API key ไม่ถูกต้อง จึงยังใช้งานระบบร้านไม่ได้");
+} else if (recoveryRequested) {
+  if (recoveryToken) passwordRecoveryView();
+  else {
+    loginView();
+    showMessage("ลิงก์กู้คืนรหัสผ่านหมดอายุหรือไม่ถูกต้อง กรุณาขออีเมลกู้คืนใหม่");
+  }
+} else {
+  loginView();
+  if (api.hasSession()) refresh();
+}
 setInterval(() => { if (!document.hidden && api.hasSession()) refresh(); }, 5000);

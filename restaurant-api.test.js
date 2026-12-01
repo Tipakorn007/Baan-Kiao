@@ -40,3 +40,20 @@ test("clears the timeout after the response body is read", async () => {
   await new Promise(resolve => setTimeout(resolve, 40));
   expect(signal.aborted).toBe(false);
 });
+
+test("updates a password with the recovery access token", async () => {
+  let requestUrl;
+  let requestOptions;
+  const api = createAPI(async (url, options) => {
+    requestUrl = url;
+    requestOptions = options;
+    return new Response('{"id":"user-id"}');
+  });
+
+  await api.updatePassword("recovery-access-token", "new-password");
+
+  expect(requestUrl).toBe("https://mock.invalid/auth/v1/user");
+  expect(requestOptions.method).toBe("PUT");
+  expect(requestOptions.headers.Authorization).toBe("Bearer recovery-access-token");
+  expect(JSON.parse(requestOptions.body)).toEqual({ password: "new-password" });
+});

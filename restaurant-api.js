@@ -12,7 +12,7 @@
   const base = configured ? config.url.replace(/\/+$/, "") : "";
   const sessionKey = "baan-kiao-staff-session";
 
-  async function request(path, body, token) {
+  async function request(path, body, token, method = "POST") {
     if (!configured) throw new Error("ยังไม่ได้ตั้งค่า Supabase หรือ API key ไม่ใช่ publishable/anon key");
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
@@ -22,7 +22,7 @@
       const headers = { "Content-Type": "application/json", apikey: config.publishableKey };
       if (token) headers.Authorization = `Bearer ${token}`;
       response = await fetch(`${base}${path}`, {
-        method: "POST",
+        method,
         headers,
         body: JSON.stringify(body),
         signal: controller.signal,
@@ -64,6 +64,9 @@
         refreshToken: data.refresh_token,
         expiresAt: Date.now() + data.expires_in * 1000,
       }));
+    },
+    async updatePassword(accessToken, password) {
+      return request("/auth/v1/user", { password }, accessToken, "PUT");
     },
     hasSession() { return Boolean(sessionStorage.getItem(sessionKey)); },
     async signOut() {

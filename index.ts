@@ -15,13 +15,13 @@ Bun.serve({
       "/staff.html": "staff.html",
       "/staff.js": "staff.js",
     };
-    const image = /^\/images\/([a-z0-9-]+\.jpg)$/.exec(url.pathname);
+    const image = /^\/images\/([a-z0-9-]+\.(?:jpg|png))$/.exec(url.pathname);
     const path = files[url.pathname] ?? (image?.[1] ? join("images", image[1]) : undefined);
     if (!path) return new Response("Not found", { status: 404 });
     const file = Bun.file(path);
     if (!(await file.exists())) return new Response("Not found", { status: 404 });
     return new Response(file, {
-      headers: { "Content-Type": path.endsWith(".html") ? "text/html; charset=utf-8" : path.endsWith(".css") ? "text/css; charset=utf-8" : path.endsWith(".jpg") ? "image/jpeg" : "text/javascript; charset=utf-8" },
+      headers: { "Content-Type": path.endsWith(".html") ? "text/html; charset=utf-8" : path.endsWith(".css") ? "text/css; charset=utf-8" : path.endsWith(".jpg") ? "image/jpeg" : path.endsWith(".png") ? "image/png" : "text/javascript; charset=utf-8" },
     });
   },
 });

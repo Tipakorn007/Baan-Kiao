@@ -148,6 +148,12 @@
 .staff-alias-settings small{display:block;color:#607c83;font-size:12px;line-height:1.6;margin-top:8px}
 .staff-login .staff-alias-saved{margin:18px 0 0;font-size:13px;overflow-wrap:anywhere}
 .staff-forget-alias{min-height:44px;padding:6px 0;border:0;background:transparent;color:#365f69;text-decoration:underline;font-size:13px}
+.brand-logo{display:block;width:100%;height:auto;object-fit:contain}
+.brand{padding:0 4px}
+.brand .brand-logo{max-width:184px}
+.mobile-brand .brand-logo{width:148px;max-width:100%}
+.staff-brand .brand-logo{width:160px;max-width:100%}
+.staff-context{font-size:13px;font-weight:600;color:#526b72;white-space:nowrap}
 .staff-login-note{text-align:center;margin:20px 0 0}
 .staff-title,.staff-section-heading,.staff-table-heading,.staff-order-heading,.staff-total{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .staff-title p,.staff-section-heading p{margin:5px 0 0}
@@ -230,4 +236,5 @@ details[open]>.staff-table-heading .staff-chevron,details[open]>summary .staff-c
   .staff-history summary{padding:16px}
   .staff-history-list{padding:0 16px 16px}
 }
+@media(max-width:450px){.staff-context{display:none}.staff-brand .brand-logo{width:140px}}
 @media(prefers-reduced-motion:reduce){.staff-chevron{transition:none}}

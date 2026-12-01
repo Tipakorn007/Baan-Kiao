@@ -4,7 +4,6 @@ const signOut = document.querySelector("#sign-out");
 const api = window.restaurantAPI;
 const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const money = amount => `฿${amount.toLocaleString("th-TH")}`;
-const statuses = { pending: "รอรับออเดอร์", accepted: "รับออเดอร์แล้ว", cooking: "กำลังปรุง", serving: "กำลังนำมาเสิร์ฟ", cancelled: "ยกเลิกแล้ว" };
 const aliasKey = "baan-kiao-staff-alias";
 const validAlias = value => /^[a-z0-9._-]{2,32}$/i.test(value);
 let orders = [];
@@ -38,13 +37,14 @@ function loginView() {
 }
 
 function orderCard(order) {
-  const action = order.status === "pending"
+  const displayStatus = window.restaurantOrderStatus(order);
+  const action = displayStatus.complete ? "" : order.status === "pending"
     ? `<button data-status="accepted" data-id="${escapeHTML(order.id)}">รับออเดอร์</button>`
     : order.status === "accepted"
       ? `<button data-status="cooking" data-id="${escapeHTML(order.id)}">เริ่มปรุง</button>`
       : order.status === "cooking" ? `<button data-status="serving" data-id="${escapeHTML(order.id)}">กำลังนำไปเสิร์ฟ</button>` : "";
-  const cancel = !order.paidAt && order.status !== "cancelled" ? `<button class="staff-cancel" data-status="cancelled" data-id="${escapeHTML(order.id)}">ยกเลิกออเดอร์</button>` : "";
-  return `<article class="staff-order"><div class="staff-order-heading"><span class="staff-status staff-status-${escapeHTML(order.status)}">${escapeHTML(statuses[order.status] || "ไม่ทราบสถานะ")}</span><span>${new Date(order.createdAt).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}</span></div><div class="staff-order-id">ออเดอร์ #${escapeHTML(order.id.slice(0, 8))}</div><div class="order-items">${order.items.map(item => `<div><span><strong>${escapeHTML(item.name)} × ${item.quantity}</strong><br><small>${escapeHTML(item.options.join(" · "))}</small></span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join("")}</div><div class="staff-order-sum"><span>รวมออเดอร์</span><strong>${money(order.total)}</strong></div>${action || cancel ? `<div class="staff-actions">${action}${cancel}</div>` : ""}</article>`;
+  const cancel = !displayStatus.complete && order.status !== "cancelled" ? `<button class="staff-cancel" data-status="cancelled" data-id="${escapeHTML(order.id)}">ยกเลิกออเดอร์</button>` : "";
+  return `<article class="staff-order"><div class="staff-order-heading"><span class="staff-status staff-status-${escapeHTML(displayStatus.key)}">${escapeHTML(displayStatus.label)}</span><span>${new Date(order.createdAt).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}</span></div><div class="staff-order-id">ออเดอร์ #${escapeHTML(order.id.slice(0, 8))}</div><div class="order-items">${order.items.map(item => `<div><span><strong>${escapeHTML(item.name)} × ${item.quantity}</strong><br><small>${escapeHTML(item.options.join(" · "))}</small></span><strong>${money(item.unitPrice * item.quantity)}</strong></div>`).join("")}</div><div class="staff-order-sum"><span>รวมออเดอร์</span><strong>${money(order.total)}</strong></div>${action || cancel ? `<div class="staff-actions">${action}${cancel}</div>` : ""}</article>`;
 }
 
 function renderDashboard() {
@@ -59,7 +59,6 @@ function renderDashboard() {
   });
   const history = orders.filter(order => order.paidAt || order.status === "cancelled");
   const pendingCount = active.filter(order => order.status === "pending").length;
-  const paidInProgress = history.filter(order => order.paidAt && (order.status === "accepted" || order.status === "cooking")).length;
   const totalAccepted = active.filter(order => order.status !== "pending").reduce((sum, order) => sum + order.total, 0);
   content.innerHTML = `<div class="staff-title"><div><span class="staff-eyebrow">ภาพรวมร้าน</span><h1>จัดการออเดอร์</h1><p>ตรวจสอบรายการ รับออเดอร์ และสรุปยอดแต่ละโต๊ะ</p></div><div class="staff-refresh"><span class="${stale ? "staff-sync-error" : "staff-sync"}">${stale ? "ข้อมูลอาจไม่เป็นปัจจุบัน" : "อัปเดตอัตโนมัติทุก 5 วินาที"}</span><button class="outline-button" data-refresh>รีเฟรชข้อมูล</button></div></div>
   <section class="staff-overview" aria-label="สรุปออเดอร์"><div><span>รอรับออเดอร์</span><strong>${pendingCount}</strong><small>ออเดอร์</small></div><div><span>โต๊ะที่มีออเดอร์</span><strong>${tables.length}</strong><small>โต๊ะ</small></div><div><span>ยอดที่รับแล้ว</span><strong>${money(totalAccepted)}</strong><small>ยังไม่รวมออเดอร์ที่รอรับ</small></div></section>
@@ -71,7 +70,7 @@ function renderDashboard() {
     const sorted = [...tableOrders].sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
     return `<details class="panel staff-table" data-panel="table-${table}" ${openPanels.get(`table-${table}`) !== false ? "open" : ""}><summary class="staff-table-heading"><span class="staff-table-number"><span>โต๊ะ</span><strong>${table}</strong></span><span class="staff-table-meta"><strong>${tableOrders.length} ออเดอร์</strong><small>${pending ? `รอรับ ${pendingAtTable} ออเดอร์` : "ไม่มีออเดอร์รอรับ"}</small></span><span class="staff-chevron" aria-hidden="true">⌄</span></summary><div class="staff-table-body">${sorted.map(orderCard).join("")}<div class="staff-total"><span><strong>ยอดที่รับแล้ว</strong><small>ไม่รวมออเดอร์ที่รอรับ</small></span><strong>${money(total)}</strong></div>${pending ? '<p class="staff-warning">กรุณารับหรือยกเลิกออเดอร์ที่รอรับทั้งหมดก่อนบันทึกการชำระเงิน</p>' : '<p class="staff-payment-note">ตรวจสอบยอดและรับเงินจริงก่อนกดบันทึก</p>'}<button class="primary-button" data-settle="${table}" data-total="${total}" ${pending || !total || stale ? "disabled" : ""}>บันทึกว่าชำระแล้ว · ${money(total)}</button></div></details>`;
   }).join("")}</div>` : '<div class="empty staff-empty"><strong>ยังไม่มีออเดอร์ที่ค้างอยู่</strong><p>เมื่อมีลูกค้าสั่งอาหาร รายการจะแสดงที่นี่</p></div>'}</section>
-  <details class="staff-history panel" data-panel="history" ${openPanels.has("history") ? (openPanels.get("history") ? "open" : "") : (paidInProgress ? "open" : "")}><summary><span><strong>ประวัติออเดอร์</strong><small>สถานะสุดท้ายหรือยกเลิกล่าสุดไม่เกิน 200 ออเดอร์${paidInProgress ? ` · ชำระแล้ว ยังรอปรุงหรือเสิร์ฟ ${paidInProgress} ออเดอร์` : ""}</small></span><span class="staff-history-count">${history.length} รายการ <span class="staff-chevron" aria-hidden="true">⌄</span></span></summary><div class="staff-history-list">${history.length ? history.map(order => `<section class="staff-history-card"><h3>โต๊ะ ${order.table} · ${order.paidAt ? `ชำระแล้ว ${new Date(order.paidAt).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}` : "ยกเลิกแล้ว"}</h3>${orderCard(order)}</section>`).join("") : '<div class="empty">ยังไม่มีประวัติ</div>'}</div></details>`;
+  <details class="staff-history panel" data-panel="history" ${openPanels.has("history") && openPanels.get("history") ? "open" : ""}><summary><span><strong>ประวัติออเดอร์</strong><small>รายการที่ชำระแล้วหรือยกเลิกล่าสุดไม่เกิน 200 ออเดอร์</small></span><span class="staff-history-count">${history.length} รายการ <span class="staff-chevron" aria-hidden="true">⌄</span></span></summary><div class="staff-history-list">${history.length ? history.map(order => `<section class="staff-history-card"><h3>โต๊ะ ${order.table} · ${order.paidAt ? `ชำระแล้ว ${new Date(order.paidAt).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}` : "ยกเลิกแล้ว"}</h3>${orderCard(order)}</section>`).join("") : '<div class="empty">ยังไม่มีประวัติ</div>'}</div></details>`;
   if (stale) content.querySelectorAll("[data-status]").forEach(button => { button.disabled = true; });
   if (focusKey) {
     const target = focusKey.panel ? content.querySelector(`details[data-panel="${focusKey.panel}"] > summary`)

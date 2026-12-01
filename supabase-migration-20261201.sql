@@ -39,7 +39,7 @@ begin -- เริ่มตรวจสิทธิ์และรวบรว�
     'status', status, 'createdAt', created_at, 'paidAt', paid_at -- ส่งสถานะ เวลาเปิด และเวลาชำระ
   ) order by created_at desc), '[]'::jsonb) -- เรียงออเดอร์ใหม่ก่อน
   from (select * from restaurant.orders where -- รวมออเดอร์ที่ยังต้องจัดการทุกอัน
-    (paid_at is null and status <> 'cancelled') or (paid_at is not null and status in ('accepted', 'cooking')) -- รวมออเดอร์ชำระแล้วที่ยังรอปรุงหรือเสิร์ฟ
+    (paid_at is null and status <> 'cancelled') or (paid_at is not null and status in ('accepted', 'cooking')) -- เก็บประวัติออเดอร์ที่ชำระแล้วซึ่งมีสถานะเดิมเป็นรับออเดอร์หรือกำลังปรุง
     union all -- ต่อด้วยประวัติที่ไม่ซ้ำกับออเดอร์ที่ยังต้องจัดการ
     (select * from restaurant.orders where status = 'cancelled' or -- ประวัติที่ยกเลิก
       (paid_at is not null and status not in ('accepted', 'cooking')) -- หรือชำระแล้วและไม่ต้องเปลี่ยนสถานะต่อ

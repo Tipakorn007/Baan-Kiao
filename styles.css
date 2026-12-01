@@ -279,6 +279,7 @@ h1,h2,h3,h4,.hero h1,.hero h1 span,.section-heading h2,.page-title h1,.staff-mai
 .primary-button:disabled{background:var(--color-border);color:var(--color-text-secondary)}
 .staff-status-cooking{background:var(--color-status-blue-bg);color:var(--color-status-blue)}
 .staff-status-serving{background:var(--color-status-green-bg);color:var(--color-status-green)}
+.staff-status-paid{background:var(--color-status-green-bg);color:var(--color-status-green)}
 .staff-sync:before{background:var(--color-status-green)}
 .staff-sync-error:before{background:var(--color-brand)}
 button{min-width:44px;min-height:44px}

@@ -14,6 +14,7 @@ Bun.serve({
       "/app.js": "app.js",
       "/supabase-config.js": "supabase-config.js",
       "/restaurant-api.js": "restaurant-api.js",
+      "/order-status.js": "order-status.js",
       "/staff.html": "staff.html",
       "/staff.js": "staff.js",
     };

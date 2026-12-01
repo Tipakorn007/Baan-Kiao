@@ -315,7 +315,7 @@ main{max-width:90rem}
   .content-layout>.panel:last-child{position:sticky;top:calc(1.5rem + env(safe-area-inset-top))}
 }
 @media not all and (min-width:1200px){
-  .topbar{height:auto;min-height:calc(4.25rem + env(safe-area-inset-top));padding-top:env(safe-area-inset-top)}
+  .topbar{height:auto;min-height:calc(4.25rem + env(safe-area-inset-top));position:static;top:auto;z-index:auto;padding-top:env(safe-area-inset-top)}
   main{padding-left:max(1rem,env(safe-area-inset-left));padding-right:max(1rem,env(safe-area-inset-right))}
   .footer{margin-left:max(1rem,env(safe-area-inset-left));margin-right:max(1rem,env(safe-area-inset-right))}
   .dialog-body{padding-bottom:max(1.375rem,env(safe-area-inset-bottom))}

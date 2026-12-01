@@ -17,6 +17,7 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     let response;
+    let text;
     try {
       const headers = { "Content-Type": "application/json", apikey: config.publishableKey };
       if (token) headers.Authorization = `Bearer ${token}`;
@@ -26,8 +27,8 @@
         body: JSON.stringify(body),
         signal: controller.signal,
       });
+      text = await response.text();
     } finally { clearTimeout(timer); }
-    const text = await response.text();
     const data = text ? JSON.parse(text) : null;
     if (!response.ok) {
       const error = new Error(data?.msg || data?.message || `HTTP ${response.status}`);

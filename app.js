@@ -58,6 +58,9 @@ const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"></use></svg
 const money = amount => `฿${amount.toLocaleString("th-TH")}`;
 const validTable = value => /^[1-9]\d{0,2}$/.test(value || "");
 const params = new URLSearchParams(location.search);
+const tableToken = new URLSearchParams(location.hash.slice(1)).get("token");
+const validUuid = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+const validTableToken = validUuid(tableToken);
 let table = validTable(params.get("table")) ? params.get("table") : "";
 let screen = "menu";
 let category = "ทั้งหมด";
@@ -67,26 +70,80 @@ let currentItem = null;
 let toastTimer;
 const cartKey = () => `lamoon-cart-${table || "unassigned"}`;
 const ordersKey = () => `lamoon-orders-${table || "unassigned"}`;
-const read = (key, fallback) => {
-  const value = sessionStorage.getItem(key);
-  return value ? JSON.parse(value) : fallback;
-};
-let cart = read(cartKey(), []);
-let orders = read(ordersKey(), []);
 const liveMode = Boolean(window.restaurantConfig.url || window.restaurantConfig.publishableKey);
 const liveIdsKey = () => `baan-kiao-order-ids-${table}`;
 const pendingKey = () => `baan-kiao-pending-${table}`;
+let storageError = false;
+class StorageError extends Error {}
+function storageFailure(error) {
+  console.error("Could not read or save customer data", error);
+  storageError = true;
+  if (dialog.open) dialog.close();
+  toast.classList.remove("show");
+  app.innerHTML = '<div class="page-title" role="alert"><h1>ไม่สามารถอ่านหรือบันทึกข้อมูลในเบราว์เซอร์</h1><p>กรุณาติดต่อพนักงาน หากเคยกดส่งออเดอร์แล้ว ให้ตรวจสอบกับร้านก่อนสั่งซ้ำ และอย่าล้างข้อมูลแท็บนี้จนกว่าจะตรวจสอบเสร็จ</p></div>';
+  app.focus({ preventScroll: true });
+  return new StorageError("Customer storage unavailable or invalid");
+}
+function getStored(key) {
+  try { return sessionStorage.getItem(key); }
+  catch (error) { throw storageFailure(error); }
+}
+function setStored(key, value) {
+  try { sessionStorage.setItem(key, JSON.stringify(value)); }
+  catch (error) { throw storageFailure(error); }
+}
+function removeStored(key) {
+  try { sessionStorage.removeItem(key); }
+  catch (error) { throw storageFailure(error); }
+}
+function read(key, fallback, valid) {
+  const value = getStored(key);
+  if (value === null) return fallback;
+  let parsed;
+  try { parsed = JSON.parse(value); }
+  catch (error) { throw storageFailure(error); }
+  if (!valid(parsed)) throw storageFailure(new Error("Invalid saved customer data"));
+  return parsed;
+}
+const validItems = items => Array.isArray(items) && items.every(item =>
+  item && typeof item.id === "string" && typeof item.name === "string"
+  && (item.image === undefined || typeof item.image === "string")
+  && Array.isArray(item.options) && item.options.every(option => typeof option === "string")
+  && Number.isSafeInteger(item.quantity) && item.quantity > 0
+  && Number.isSafeInteger(item.unitPrice) && item.unitPrice >= 0);
+const validOrders = value => Array.isArray(value) && value.every(order =>
+  order && typeof order.id === "string" && (typeof order.table === "string" || typeof order.table === "number")
+  && validItems(order.items) && Number.isSafeInteger(order.total)
+  && typeof order.createdAt === "number" && Number.isFinite(order.createdAt));
+const validPending = value => value && validUuid(value.id) && validItems(value.items) && value.items.length > 0;
+const validOrderIds = value => Array.isArray(value) && value.every(validUuid);
+let cart = [];
+let orders = [];
+try {
+  cart = read(cartKey(), [], validItems);
+  orders = read(ordersKey(), [], validOrders);
+  const pending = liveMode ? read(pendingKey(), null, validPending) : null;
+  if (pending) cart = pending.items;
+} catch (error) {
+  if (!(error instanceof StorageError)) throw error;
+}
 let liveOrders = [];
 let ordersError = "";
 let submitError = "";
 let loadingOrders = false;
 let submitting = false;
-const pendingOrder = () => liveMode && sessionStorage.getItem(pendingKey());
-const saveCart = () => sessionStorage.setItem(cartKey(), JSON.stringify(cart));
-const saveOrders = () => sessionStorage.setItem(ordersKey(), JSON.stringify(orders));
+const pendingOrder = () => liveMode && getStored(pendingKey());
+const saveCart = () => setStored(cartKey(), cart);
+const saveOrders = () => setStored(ordersKey(), orders);
 const cartCount = () => cart.reduce((sum, item) => sum + item.quantity, 0);
 const cartTotal = () => cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 const hasUnavailableItems = () => cart.some(item => !menu.some(menuItem => menuItem.id === item.id));
+function cartLimitError() {
+  if (!liveMode) return "";
+  if (cart.length > 50) return "หนึ่งออเดอร์มีได้ไม่เกิน 50 รายการ กรุณาลบรายการส่วนเกิน";
+  if (cart.some(item => item.quantity > 99)) return "อาหารแต่ละรายการมีได้ไม่เกิน 99 ชิ้น กรุณาลดจำนวน";
+  return "";
+}
 
 function updateChrome() {
   document.querySelectorAll("[data-table-label]").forEach(el => { el.textContent = table ? `โต๊ะ ${table}` : "ยังไม่ระบุโต๊ะ"; });
@@ -139,15 +196,23 @@ function renderMenu() {
 }
 
 function summary(buttonLabel, buttonAction) {
-  return `<div class="panel"><h2>สรุปรายการ</h2><div class="summary-row"><span>ค่าอาหาร (${cartCount()} รายการ)</span><strong>${money(cartTotal())}</strong></div><div class="summary-row"><span>ค่าบริการ</span><strong>฿0</strong></div><div class="summary-row summary-total"><span>ยอดรวมทั้งหมด</span><strong>${money(cartTotal())}</strong></div><button class="primary-button" data-action="${buttonAction}" ${!cart.length || !table || hasUnavailableItems() ? "disabled" : ""}>${buttonLabel} ${icon("arrow")}</button><p class="summary-note">${!table ? "กรุณาระบุหมายเลขโต๊ะก่อนดำเนินการ" : hasUnavailableItems() ? "กรุณาลบรายการจากเมนูเดิมก่อนดำเนินการ" : liveMode ? "ชำระเงินกับพนักงานของร้าน" : "ราคาทั้งหมดเป็นราคาสำหรับต้นแบบ"}</p></div>`;
+  const unavailable = hasUnavailableItems();
+  const limitError = cartLimitError();
+  const disabled = !cart.length || !table || unavailable || limitError || (liveMode && (!window.restaurantAPI.configured || !validTableToken));
+  const note = !table ? "กรุณาระบุหมายเลขโต๊ะก่อนดำเนินการ"
+    : unavailable ? "กรุณาลบรายการจากเมนูเดิมก่อนดำเนินการ"
+      : limitError || (liveMode && !window.restaurantAPI.configured ? "ระบบร้านยังไม่พร้อม กรุณาติดต่อพนักงาน"
+        : liveMode && !validTableToken ? "กรุณาสแกน QR Code ใหม่ที่โต๊ะ หรือติดต่อพนักงาน"
+          : liveMode ? "ชำระเงินกับพนักงานของร้าน" : "ราคาทั้งหมดเป็นราคาสำหรับต้นแบบ");
+  return `<div class="panel"><h2>สรุปรายการ</h2><div class="summary-row"><span>ค่าอาหาร (${cartCount()} รายการ)</span><strong>${money(cartTotal())}</strong></div><div class="summary-row"><span>ค่าบริการ</span><strong>฿0</strong></div><div class="summary-row summary-total"><span>ยอดรวมทั้งหมด</span><strong>${money(cartTotal())}</strong></div><button class="primary-button" data-action="${buttonAction}" ${disabled ? "disabled" : ""}>${buttonLabel} ${icon("arrow")}</button><p class="summary-note">${note}</p></div>`;
 }
 
 function renderCart() {
-  app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ตะกร้าของฉัน</h1><p>ตรวจสอบความอร่อยก่อนยืนยันออเดอร์</p></div>${tableNotice()}${pendingOrder() ? '<div class="demo-banner">มีออเดอร์ที่ยังยืนยันผลไม่ได้ กรุณากดส่งออเดอร์เดิมอีกครั้งก่อนแก้ไขตะกร้า เพื่อป้องกันการสั่งซ้ำ</div>' : ""}${hasUnavailableItems() ? '<div class="demo-banner">มีรายการจากเมนูเดิมที่ไม่มีในเมนูปัจจุบัน กรุณาลบรายการดังกล่าวก่อนสั่งซื้อ</div>' : ""}${cart.length ? `<div class="content-layout"><section class="panel"><h2>รายการอาหาร · ${cartCount()} รายการ</h2>${cart.map((item, index) => `<article class="cart-item"><img src="${menu.find(menuItem => menuItem.id === item.id)?.image ?? item.image}" alt=""><div class="cart-detail"><h3>${escapeHTML(item.name)}</h3><p>${menu.some(menuItem => menuItem.id === item.id) ? "" : "ไม่มีในเมนูปัจจุบัน · "}${escapeHTML(item.options.join(" · "))}</p><strong>${money(item.unitPrice)}</strong></div><div class="cart-control"><button class="remove" data-remove="${index}" ${pendingOrder() ? "disabled" : ""}>ลบรายการ</button><div class="quantity"><button data-quantity="${index}" data-delta="-1" aria-label="ลดจำนวน ${escapeHTML(item.name)}" ${pendingOrder() ? "disabled" : ""}>${icon("minus")}</button><span>${item.quantity}</span><button data-quantity="${index}" data-delta="1" aria-label="เพิ่มจำนวน ${escapeHTML(item.name)}" ${pendingOrder() ? "disabled" : ""}>${icon("plus")}</button></div></div></article>`).join("")}</section>${summary(liveMode ? "ตรวจสอบและส่งออเดอร์" : "ไปชำระเงิน", "checkout")}</div>` : `<div class="empty"><p>ยังไม่มีรายการในตะกร้า</p><p>ไปเลือกเมนูอร่อย ๆ กันค่ะ</p><button class="outline-button" style="max-width:180px;margin:20px auto 0" data-nav="menu">ดูเมนูอาหาร</button></div>`}`;
+  app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="menu">${icon("back")} กลับไปเลือกเมนู</button><h1>ตะกร้าของฉัน</h1><p>ตรวจสอบความอร่อยก่อนยืนยันออเดอร์</p></div>${tableNotice()}${pendingOrder() ? `<div class="demo-banner">${escapeHTML(submitError || "มีออเดอร์ที่ยังยืนยันผลไม่ได้ กรุณากดส่งออเดอร์เดิมอีกครั้งก่อนแก้ไขตะกร้า เพื่อป้องกันการสั่งซ้ำ")}</div>` : ""}${hasUnavailableItems() ? '<div class="demo-banner">มีรายการจากเมนูเดิมที่ไม่มีในเมนูปัจจุบัน กรุณาลบรายการดังกล่าวก่อนสั่งซื้อ</div>' : ""}${cart.length ? `<div class="content-layout"><section class="panel"><h2>รายการอาหาร · ${cartCount()} รายการ</h2>${cart.map((item, index) => `<article class="cart-item"><img src="${menu.find(menuItem => menuItem.id === item.id)?.image ?? item.image}" alt=""><div class="cart-detail"><h3>${escapeHTML(item.name)}</h3><p>${menu.some(menuItem => menuItem.id === item.id) ? "" : "ไม่มีในเมนูปัจจุบัน · "}${escapeHTML(item.options.join(" · "))}</p><strong>${money(item.unitPrice)}</strong></div><div class="cart-control"><button class="remove" data-remove="${index}" ${pendingOrder() ? "disabled" : ""}>ลบรายการ</button><div class="quantity"><button data-quantity="${index}" data-delta="-1" aria-label="ลดจำนวน ${escapeHTML(item.name)}" ${pendingOrder() ? "disabled" : ""}>${icon("minus")}</button><span>${item.quantity}</span><button data-quantity="${index}" data-delta="1" aria-label="เพิ่มจำนวน ${escapeHTML(item.name)}" ${pendingOrder() ? "disabled" : ""}>${icon("plus")}</button></div></div></article>`).join("")}</section>${summary(liveMode ? "ตรวจสอบและส่งออเดอร์" : "ไปชำระเงิน", "checkout")}</div>` : `<div class="empty"><p>ยังไม่มีรายการในตะกร้า</p><p>ไปเลือกเมนูอร่อย ๆ กันค่ะ</p><button class="outline-button" style="max-width:180px;margin:20px auto 0" data-nav="menu">ดูเมนูอาหาร</button></div>`}`;
 }
 
 function renderCheckout() {
-  if (!cart.length || !table || hasUnavailableItems()) { screen = "cart"; renderCart(); return; }
+  if (!cart.length || !table || hasUnavailableItems() || cartLimitError() || (liveMode && (!window.restaurantAPI.configured || !validTableToken))) { screen = "cart"; renderCart(); return; }
   if (liveMode) {
     app.innerHTML = `<div class="page-title"><button class="back-link" data-nav="cart">${icon("back")} กลับไปตะกร้า</button><h1>ยืนยันออเดอร์</h1><p>ตรวจสอบหมายเลขโต๊ะก่อนส่งให้ร้าน</p></div>${submitError ? `<div class="demo-banner" role="alert">${escapeHTML(submitError)}</div>` : ""}<div class="content-layout"><section class="panel"><h2>สั่งสำหรับโต๊ะ ${escapeHTML(table)}</h2><p>ร้านจะกดรับออเดอร์และสรุปยอดรวมให้ชำระกับพนักงาน</p><p>ออเดอร์ที่ส่งแล้วไม่สามารถแก้ไขเองได้ กรุณาติดต่อพนักงานหากต้องการเปลี่ยนรายการ</p></section>${summary(submitting ? "กำลังส่งออเดอร์…" : "ยืนยันส่งออเดอร์", "pay")}</div>`;
     const submit = app.querySelector('[data-action="pay"]');
@@ -177,64 +242,81 @@ function renderLiveOrders() {
 }
 
 async function refreshLiveOrders() {
-  if (!liveMode || screen !== "orders" || loadingOrders) return;
+  if (!liveMode || screen !== "orders" || loadingOrders || storageError) return;
   const requestedTable = table;
-  const ids = read(liveIdsKey(), []);
-  loadingOrders = true;
-  ordersError = "";
-  renderLiveOrders();
   try {
+    const ids = read(liveIdsKey(), [], validOrderIds);
+    loadingOrders = true;
+    ordersError = "";
+    renderLiveOrders();
     const result = ids.length ? await window.restaurantAPI.customer("restaurant_my_orders", { p_ids: ids.slice(-100) }) : [];
     if (table === requestedTable) liveOrders = result;
   } catch (error) {
+    if (error instanceof StorageError) return;
     console.error("Could not load orders", error);
     ordersError = "ตรวจสอบอินเทอร์เน็ตหรือการตั้งค่าระบบ แล้วลองอีกครั้ง";
   } finally {
     loadingOrders = false;
-    if (screen === "orders" && table === requestedTable) renderLiveOrders();
+    if (!storageError && screen === "orders" && table === requestedTable) renderLiveOrders();
   }
 }
 
 async function submitLiveOrder() {
-  if (submitting || !cart.length || !table || hasUnavailableItems()) return;
+  if (storageError || submitting || !cart.length || !table || hasUnavailableItems() || cartLimitError() || !window.restaurantAPI.configured || !validTableToken) return;
   submitting = true;
   submitError = "";
   renderCheckout();
+  let reusedPending = false;
   try {
-    let pending = read(pendingKey(), null);
+    let pending = read(pendingKey(), null, validPending);
+    reusedPending = Boolean(pending);
     if (!pending) {
       pending = { id: crypto.randomUUID(), items: cart };
-      sessionStorage.setItem(pendingKey(), JSON.stringify(pending));
+      setStored(pendingKey(), pending);
     }
     const result = await window.restaurantAPI.customer("restaurant_create_order", {
-      p_id: pending.id, p_table: Number(table), p_items: pending.items,
+      p_id: pending.id, p_table: Number(table), p_items: pending.items, p_table_token: tableToken,
     });
-    const ids = read(liveIdsKey(), []);
+    const ids = read(liveIdsKey(), [], validOrderIds);
     if (!ids.includes(result.id)) ids.push(result.id);
-    sessionStorage.setItem(liveIdsKey(), JSON.stringify(ids));
+    setStored(liveIdsKey(), ids);
     cart = [];
     saveCart();
-    sessionStorage.removeItem(pendingKey());
+    removeStored(pendingKey());
     liveOrders = [];
     navigate("orders");
   } catch (error) {
+    if (error instanceof StorageError) return;
     console.error("Could not submit order", error);
     const rejected = error.status === 400 && error.code === "P0001";
-    if (rejected) sessionStorage.removeItem(pendingKey());
-    submitError = rejected ? "รายการหรือราคาไม่ถูกต้อง กรุณาตรวจสอบตะกร้าหรือติดต่อร้าน" : "ยังยืนยันผลการส่งไม่ได้ กรุณาตรวจสอบการเชื่อมต่อและลองส่งออเดอร์เดิมอีกครั้ง";
+    const uncertainQr = rejected && reusedPending && error.message === "Invalid table QR code";
+    if (rejected && !uncertainQr) {
+      try { removeStored(pendingKey()); }
+      catch (storageException) { if (storageException instanceof StorageError) return; throw storageException; }
+    }
+    submitError = !rejected ? "ยังยืนยันผลการส่งไม่ได้ กรุณาตรวจสอบการเชื่อมต่อและลองส่งออเดอร์เดิมอีกครั้ง"
+      : uncertainQr ? "QR Code โต๊ะใช้ไม่ได้ และยังยืนยันออเดอร์เดิมไม่ได้ กรุณาติดต่อพนักงานตรวจสอบก่อนสั่งซ้ำ"
+      : error.message === "Table order limit reached" ? "โต๊ะนี้ส่งครบ 5 ออเดอร์ใน 10 นาทีแล้ว กรุณารอสักครู่หรือติดต่อพนักงาน"
+        : error.message === "Invalid table QR code" ? "QR Code โต๊ะไม่ถูกต้อง กรุณาสแกนใหม่หรือติดต่อพนักงาน"
+          : "รายการหรือราคาไม่ถูกต้อง กรุณาตรวจสอบตะกร้าหรือติดต่อร้าน";
     notice(submitError);
   } finally {
     submitting = false;
-    if (screen === "checkout") renderCheckout();
+    if (!storageError && screen === "checkout") renderCheckout();
   }
 }
 
 function render() {
-  updateChrome();
-  if (screen === "menu") renderMenu();
-  else if (screen === "cart") renderCart();
-  else if (screen === "checkout") renderCheckout();
-  else renderOrders();
+  if (storageError) return;
+  try {
+    updateChrome();
+    if (screen === "menu") renderMenu();
+    else if (screen === "cart") renderCart();
+    else if (screen === "checkout") renderCheckout();
+    else renderOrders();
+  } catch (error) {
+    if (!(error instanceof StorageError)) throw error;
+  }
 }
 
 function navigate(next) {
@@ -261,7 +343,7 @@ function showItem(id) {
     ${hasSize ? `<fieldset class="choice-field"><legend>ขนาด</legend><label class="option"><span><input type="radio" name="size" value="ธรรมดา" checked>ธรรมดา</span><span data-size-price="normal">${money(currentItem.price)}</span></label><label class="option"><span><input type="radio" name="size" value="พิเศษ">พิเศษ</span><span data-size-price="special">${money(currentItem.specialPrice)}</span></label></fieldset>` : ""}
     ${isNoodle ? `<div class="select-field"><label for="noodle">เส้นก๋วยเตี๋ยว</label><select id="noodle" name="noodle">${noodles.map(noodle => `<option value="${noodle}">${noodle}${noodle === "มาม่า" ? " (+฿6)" : ""}</option>`).join("")}</select></div><div class="select-field"><label for="broth">น้ำก๋วยเตี๋ยว</label><select id="broth" name="broth">${broths.map(broth => `<option value="${broth}">${broth}</option>`).join("")}</select></div>` : ""}
     ${hasEggExtras ? `<fieldset class="choice-field"><legend>ไข่เพิ่มเติม</legend>${["ไข่ดาว", "ไข่ลาวา", "ไข่เจียว"].map(egg => `<label class="option"><span><input type="checkbox" name="extra" value="${egg}" data-price="10">${egg}</span><span>+ ฿10</span></label>`).join("")}</fieldset>` : ""}
-    <div class="dialog-bottom"><div class="quantity"><button data-action="dialog-minus" aria-label="ลดจำนวน">${icon("minus")}</button><span id="dialog-quantity">1</span><button data-action="dialog-plus" aria-label="เพิ่มจำนวน">${icon("plus")}</button></div><button class="primary-button" data-action="add-to-cart">เพิ่มลงตะกร้า · <span id="dialog-total">${money(currentItem.price)}</span></button></div></div>`;
+    <p id="dialog-error" role="alert" hidden></p><div class="dialog-bottom"><div class="quantity"><button data-action="dialog-minus" aria-label="ลดจำนวน">${icon("minus")}</button><span id="dialog-quantity">1</span><button data-action="dialog-plus" aria-label="เพิ่มจำนวน">${icon("plus")}</button></div><button class="primary-button" data-action="add-to-cart">เพิ่มลงตะกร้า · <span id="dialog-total">${money(currentItem.price)}</span></button></div></div>`;
   dialog.showModal();
 }
 
@@ -284,7 +366,13 @@ function updateDialog() {
   dialog.querySelector("#dialog-total").textContent = money(dialogPrice() * dialogQuantity);
 }
 
-document.addEventListener("click", event => {
+function showDialogError(message) {
+  const error = dialog.querySelector("#dialog-error");
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+function handleClick(event) {
   const button = event.target.closest("button");
   if (!button) return;
   if (button.dataset.nav) { navigate(button.dataset.nav); return; }
@@ -303,14 +391,19 @@ document.addEventListener("click", event => {
   if (button.dataset.remove !== undefined) { cart.splice(Number(button.dataset.remove), 1); saveCart(); render(); return; }
   if (button.dataset.quantity !== undefined) {
     const index = Number(button.dataset.quantity);
+    if (liveMode && Number(button.dataset.delta) > 0 && cart[index].quantity >= 99) {
+      notice("อาหารแต่ละรายการมีได้ไม่เกิน 99 ชิ้น"); return;
+    }
     cart[index].quantity += Number(button.dataset.delta);
     if (cart[index].quantity <= 0) cart.splice(index, 1);
     saveCart(); render(); return;
   }
   switch (button.dataset.action) {
     case "close-dialog": dialog.close(); break;
-    case "dialog-minus": dialogQuantity = Math.max(1, dialogQuantity - 1); updateDialog(); break;
-    case "dialog-plus": dialogQuantity++; updateDialog(); break;
+    case "dialog-minus": dialogQuantity = Math.max(1, dialogQuantity - 1); showDialogError(""); updateDialog(); break;
+    case "dialog-plus":
+      if (liveMode && dialogQuantity >= 99) { showDialogError("อาหารแต่ละรายการมีได้ไม่เกิน 99 ชิ้น"); break; }
+      dialogQuantity++; showDialogError(""); updateDialog(); break;
     case "add-to-cart": {
       const options = [
         dialog.querySelector('input[name="size"]:checked')?.value,
@@ -323,11 +416,17 @@ document.addEventListener("click", event => {
       ].filter(Boolean);
       const unitPrice = dialogPrice();
       const existing = cart.find(item => item.id === currentItem.id && JSON.stringify(item.options) === JSON.stringify(options));
+      if (liveMode && existing && existing.quantity + dialogQuantity > 99) {
+        showDialogError("รวมกับในตะกร้าแล้ว อาหารรายการนี้มีได้ไม่เกิน 99 ชิ้น"); break;
+      }
+      if (liveMode && !existing && cart.length >= 50) {
+        showDialogError("หนึ่งออเดอร์มีได้ไม่เกิน 50 รายการ กรุณาลบรายการในตะกร้าก่อน"); break;
+      }
       if (existing) existing.quantity += dialogQuantity;
       else cart.push({ id: currentItem.id, name: currentItem.name, image: currentItem.image, unitPrice, options, quantity: dialogQuantity });
       saveCart(); updateChrome(); dialog.close(); notice("เพิ่มเมนูลงตะกร้าแล้ว"); break;
     }
-    case "checkout": if (cart.length && table && !hasUnavailableItems()) navigate("checkout"); break;
+    case "checkout": if (cart.length && table && !hasUnavailableItems() && !cartLimitError() && (!liveMode || (window.restaurantAPI.configured && validTableToken))) navigate("checkout"); break;
     case "refresh-orders": refreshLiveOrders(); break;
     case "pay":
       if (!cart.length || !table || hasUnavailableItems()) break;
@@ -335,32 +434,48 @@ document.addEventListener("click", event => {
       orders.unshift({ id: Date.now().toString().slice(-6), table, items: cart, total: cartTotal(), createdAt: Date.now() });
       saveOrders(); cart = []; saveCart(); navigate("orders"); break;
   }
+}
+
+document.addEventListener("click", event => {
+  if (storageError) return;
+  try { handleClick(event); }
+  catch (error) { if (!(error instanceof StorageError)) throw error; }
 });
 
 document.addEventListener("input", event => {
   if (event.target.id === "search") { search = event.target.value; foodCards(); }
-  if (["size", "noodle", "protein", "extra"].includes(event.target.name)) updateDialog();
+  if (["size", "noodle", "protein", "extra"].includes(event.target.name)) { showDialogError(""); updateDialog(); }
 });
 
 document.addEventListener("submit", event => {
   if (event.target.id !== "table-form") return;
   event.preventDefault();
-  const value = event.target.elements.table.value;
-  if (!validTable(value)) { notice("กรุณาระบุหมายเลขโต๊ะ 1–999"); return; }
-  const unassignedCart = cart;
-  table = value;
-  const storedCart = read(cartKey(), []);
-  cart = [...storedCart, ...unassignedCart];
-  sessionStorage.removeItem("lamoon-cart-unassigned");
-  saveCart();
-  orders = read(ordersKey(), []);
-  liveOrders = [];
-  const url = new URL(location.href);
-  url.searchParams.set("table", table);
-  history.replaceState(null, "", url);
-  render(); notice(`เลือกโต๊ะ ${table} แล้ว`);
+  if (storageError) return;
+  try {
+    const value = event.target.elements.table.value;
+    if (!validTable(value)) { notice("กรุณาระบุหมายเลขโต๊ะ 1–999"); return; }
+    const unassignedCart = cart;
+    table = value;
+    if (liveMode && read(pendingKey(), null, validPending)) {
+      table = "";
+      notice("โต๊ะนี้มีออเดอร์ที่ยังยืนยันผลไม่ได้ กรุณาติดต่อพนักงานก่อนสั่งซ้ำ");
+      return;
+    }
+    const storedCart = read(cartKey(), [], validItems);
+    cart = [...storedCart, ...unassignedCart];
+    saveCart();
+    removeStored("lamoon-cart-unassigned");
+    orders = read(ordersKey(), [], validOrders);
+    liveOrders = [];
+    const url = new URL(location.href);
+    url.searchParams.set("table", table);
+    history.replaceState(null, "", url);
+    render(); notice(`เลือกโต๊ะ ${table} แล้ว`);
+  } catch (error) {
+    if (!(error instanceof StorageError)) throw error;
+  }
 });
 
 document.querySelectorAll(".brand, .mobile-brand").forEach(link => link.addEventListener("click", event => { event.preventDefault(); navigate("menu"); }));
-setInterval(() => { if (screen === "orders") { if (liveMode) refreshLiveOrders(); else if (orders.length) renderOrders(); } }, 5000);
+setInterval(() => { if (!storageError && screen === "orders") { if (liveMode) refreshLiveOrders(); else if (orders.length) renderOrders(); } }, 5000);
 render();

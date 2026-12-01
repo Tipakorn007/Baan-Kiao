@@ -90,7 +90,11 @@ const hasUnavailableItems = () => cart.some(item => !menu.some(menuItem => menuI
 
 function updateChrome() {
   document.querySelectorAll("[data-table-label]").forEach(el => { el.textContent = table ? `โต๊ะ ${table}` : "ยังไม่ระบุโต๊ะ"; });
-  document.querySelectorAll("[data-cart-count]").forEach(el => { el.textContent = cartCount(); });
+  const count = cartCount();
+  document.querySelectorAll("[data-cart-count]").forEach(el => {
+    el.textContent = count;
+    el.dataset.empty = String(count === 0);
+  });
   document.querySelectorAll("[data-nav]").forEach(el => {
     const active = el.dataset.nav === (screen === "checkout" ? "cart" : screen);
     el.classList.toggle("active", active);

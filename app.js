@@ -174,9 +174,14 @@ function notice(message) {
 function tableNotice() {
   if (liveMode && !liveConfigReady) return `<div class="demo-banner" role="alert">ระบบยังไม่พร้อม กรุณาเรียกพนักงาน</div>`;
   if (table) return "";
-  if (liveMode) return `<div class="demo-banner" role="alert"><strong>ยังไม่ได้ระบุหมายเลขโต๊ะ</strong> · กรุณาสแกน QR Code ที่โต๊ะ หรือเรียกพนักงาน</div>`;
-  return `<div class="demo-banner"><strong>ยังไม่ได้ระบุหมายเลขโต๊ะ</strong> · สแกน QR Code ที่โต๊ะ หรือกรอกหมายเลขโต๊ะเพื่อทดลองใช้งาน
-    <form class="table-form" id="table-form"><input id="table-input" name="table" type="number" min="1" max="999" step="1" placeholder="หมายเลขโต๊ะ เช่น 5" aria-label="หมายเลขโต๊ะ" required><button type="submit">ยืนยันโต๊ะ</button></form></div>`;
+  const tableForm = `<form class="table-form" id="table-form"><input id="table-input" name="table" type="number" min="1" max="999" step="1" placeholder="หมายเลขโต๊ะ เช่น 5" aria-label="หมายเลขโต๊ะ" required><button type="submit">ยืนยันโต๊ะ</button></form>`;
+  if (liveMode) {
+    const instructions = validTableToken
+      ? "กรอกหมายเลขโต๊ะให้ตรงกับ QR Code ที่สแกน"
+      : "กรอกหมายเลขโต๊ะได้ แต่ต้องเปิดจาก QR Code ที่โต๊ะก่อนส่งออเดอร์";
+    return `<div class="demo-banner" role="alert"><strong>ยังไม่ได้ระบุหมายเลขโต๊ะ</strong> · ${instructions}${tableForm}</div>`;
+  }
+  return `<div class="demo-banner"><strong>ยังไม่ได้ระบุหมายเลขโต๊ะ</strong> · สแกน QR Code ที่โต๊ะ หรือกรอกหมายเลขโต๊ะเพื่อทดลองใช้งาน${tableForm}</div>`;
 }
 
 function foodCards() {

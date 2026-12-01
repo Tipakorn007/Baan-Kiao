@@ -2,17 +2,17 @@
   font-family:"Noto Sans Thai","DM Sans",sans-serif;
   font-size:16px;
   font-synthesis:none;
-  --color-background:#fff9ee;
+  --color-background:#f3f2ef;
   --color-surface:#ffffff;
-  --color-surface-soft:#fff1dd;
+  --color-surface-soft:#f1efeb;
   --color-text:#342522;
   --color-text-secondary:#5c4840;
-  --color-brand:#c8201e;
-  --color-brand-hover:#a51d1b;
-  --color-on-brand:#fff4e0;
+  --color-brand:#C8201E;
+  --color-brand-hover:#A51D1B;
+  --color-on-brand:#ffffff;
   --color-gold:#f2b632;
-  --color-border:#e1d1be;
-  --color-focus:#a51d1b;
+  --color-border:#d8d2ca;
+  --color-focus:#A51D1B;
   --color-shadow:#34252226;
   --color-overlay:#342522a6;
   --color-status-blue:#284d79;
@@ -329,6 +329,27 @@ main{max-width:90rem}
   .footer{margin-bottom:0}
   .mobile-cart-icon b[data-empty="true"]{display:none}
 }
+
+.sidebar,.topbar,.footer,.staff-header{
+  color:#fff;
+  background-color:#582a22;
+  background-image:
+    linear-gradient(100deg,rgba(200,32,30,.28),rgba(50,22,18,.2)),
+    repeating-linear-gradient(90deg,transparent 0 28px,rgba(32,12,9,.16) 29px 31px,transparent 32px 64px,rgba(255,255,255,.045) 65px 66px,transparent 67px 96px),
+    repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 8px);
+}
+.sidebar{border-color:rgba(255,255,255,.2)}
+.topbar{border-color:rgba(255,255,255,.2)}
+.footer{border-color:rgba(255,255,255,.25)}
+.staff-header{border-color:rgba(255,255,255,.2)}
+.sidebar-label,.side-nav button,.top-greeting,.footer,.staff-context{color:#fff}
+.side-nav button.active{background:#fff;color:var(--color-brand)}
+.side-nav button:not(.active):hover{background:rgba(255,255,255,.14);color:#fff}
+.side-note:after{content:none}
+
+.hero h1{color:var(--color-text)}
+.hero h1 span{color:var(--color-brand)}
+.hero p{color:var(--color-text-secondary)}
 
 .hero{overflow:hidden}
 .hero-copy{width:58%}

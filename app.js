@@ -47,7 +47,7 @@ const menu = [
   { id: "lava-egg", name: "ไข่ลาวา", description: "สั่งเพิ่ม", price: 10, category: "เครื่องเคียง", image: "/images/side-lava-egg.jpg" },
   { id: "fried-wonton", name: "เกี๊ยวทอด", description: "เครื่องเคียง", price: 10, category: "เครื่องเคียง", image: "/images/side-fried-wonton.jpg" },
 ];
-const categories = [{ name: "ทั้งหมด", icon: "✳" }, { name: "ก๋วยเตี๋ยว", icon: "🍜" }, { name: "อาหารตามสั่ง", icon: "🍚" }, { name: "เครื่องดื่ม", icon: "🥤" }, { name: "เมนูแนะนำ", icon: "✨" }, { name: "เครื่องเคียง", icon: "🥢" }];
+const categories = [{ name: "ทั้งหมด" }, { name: "ก๋วยเตี๋ยว" }, { name: "อาหารตามสั่ง" }, { name: "เครื่องดื่ม" }, { name: "เมนูแนะนำ" }, { name: "เครื่องเคียง" }];
 const noodles = ["เส้นเล็ก", "เส้นใหญ่", "หมี่ขาว", "วุ้นเส้น", "บะหมี่", "หมี่หยก", "หมี่กรอบ", "มาม่า", "เกาเหลา"];
 const broths = ["ต้มยำ", "ต้มยำน้ำข้น", "แห้งยำ", "น้ำใส", "แห้ง", "น้ำตก", "น้ำตกต้มยำ", "เย็นตาโฟ", "เย็นตาโฟต้มยำ"];
 const app = document.querySelector("#app");
@@ -179,17 +179,17 @@ function foodCards() {
   if (!target || !count) return;
   count.textContent = `${filtered.length} เมนู`;
   target.innerHTML = filtered.length ? filtered.map(item => `<article class="food-card">
-    <div class="photo-wrap"><img class="food-photo" src="${item.image}" alt="ภาพประกอบ ${item.name}" loading="lazy">${item.badge ? `<span class="food-badge ${item.badge === "ขายดี" ? "hot" : ""}">✦ ${item.badge}</span>` : ""}</div>
+    <div class="photo-wrap"><img class="food-photo" src="${item.image}" alt="ภาพประกอบ ${item.name}" loading="lazy">${item.badge ? `<span class="food-badge ${item.badge === "ขายดี" ? "hot" : ""}">${item.badge}</span>` : ""}</div>
     <div class="food-info"><div class="food-top"><h4 class="food-name">${item.name}</h4></div><p class="food-description">${item.description}</p><div class="food-bottom"><span class="price">${item.type === "rice" ? "<small>เริ่มต้น </small>" : ""}${money(item.price)}${item.specialPrice ? `<small> / พิเศษ${item.type === "rice" ? "เริ่มต้น" : ""} ${money(item.specialPrice)}</small>` : ""}</span><button class="add-button" data-add="${item.id}" aria-label="เลือก ${item.name}">${icon("plus")}</button></div></div></article>`).join("") : `<div class="empty">ไม่พบเมนูที่ค้นหา ลองค้นหาด้วยคำอื่นนะคะ</div>`;
 }
 
 function renderMenu() {
   app.innerHTML = `${tableNotice()}<section class="hero">
-    <div class="hero-copy"><div class="eyebrow">WELCOME TO BAAN KIAO</div><h1>เตี๋ยวลาวาร้อน ๆ<br><span>อร่อยได้ที่โต๊ะคุณ</span></h1><p>เลือกเส้น น้ำ และเครื่องที่ชอบ<br>พร้อมไข่ลาวาฟรี 1 ฟองทุกชาม</p><div class="hero-tag">✳ &nbsp; ยินดีต้อนรับสู่บ้านเกี๊ยว</div></div>
-    <div class="hero-image-wrap"><img class="hero-image" src="/images/hero-noodle.jpg" alt="ก๋วยเตี๋ยวในชามพร้อมไข่ลาวา" loading="eager"></div><span class="hero-flower">✳</span>
+    <div class="hero-copy"><h1>สุดซี๊ด จัดจ้าน สะใจ</h1><p>ต้มยำ · น้ำตก · น้ำใส · เย็นตาโฟ<br>เปิดบริการตั้งแต่ 10:00 น.</p></div>
+    <div class="hero-image-wrap"><img class="hero-image" src="/images/hero-noodle.jpg" alt="ก๋วยเตี๋ยวในชามพร้อมไข่ลาวา" loading="eager"></div>
   </section>
-  <div class="section-heading"><div><h2>วันนี้รับอะไรดีคะ <span class="heading-sparkle">✳</span></h2><p>เลือกจานโปรด แล้วอิ่มอร่อยไปด้วยกัน</p></div><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="ค้นหาเมนูที่อยากทาน..." aria-label="ค้นหาเมนูอาหาร" value="${escapeHTML(search)}"></label></div>
-  <div class="category-row" aria-label="หมวดหมู่อาหาร">${categories.map(cat => `<button class="category ${category === cat.name ? "active" : ""}" data-category="${cat.name}" aria-pressed="${category === cat.name}"><span class="cat-icon">${cat.icon}</span>${cat.name}</button>`).join("")}</div>
+  <div class="section-heading"><div><h2>วันนี้รับอะไรดีคะ</h2><p>เลือกจานโปรด แล้วอิ่มอร่อยไปด้วยกัน</p></div><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="ค้นหาเมนูที่อยากทาน..." aria-label="ค้นหาเมนูอาหาร" value="${escapeHTML(search)}"></label></div>
+  <div class="category-row" aria-label="หมวดหมู่อาหาร">${categories.map(cat => `<button class="category ${category === cat.name ? "active" : ""}" data-category="${cat.name}" aria-pressed="${category === cat.name}">${cat.name}</button>`).join("")}</div>
   <div class="menu-subhead"><div><h3>${category === "ทั้งหมด" ? "เมนูทั้งหมด" : category}</h3><p>เลือกเครื่องก๋วยเตี๋ยวผสม เริ่มต้น ฿60–฿120 · สอบถามร้าน ยังสั่งแบบผสมออนไลน์ไม่ได้</p><p>ภาพประกอบสร้างด้วย AI อาจแตกต่างจากอาหารจริง</p></div><span id="result-count"></span></div>
   <div id="food-results" class="menu-grid"></div>`;
   const heroImage = app.querySelector(".hero-image");
@@ -344,7 +344,7 @@ function showItem(id) {
   const hasSize = currentItem.specialPrice !== undefined;
   const hasFreeEgg = isNoodle || currentItem.type === "recommended-noodle";
   dialog.innerHTML = `<img class="dialog-photo" src="${currentItem.image}" alt=""><button class="dialog-close" data-action="close-dialog" aria-label="ปิด">${icon("close")}</button><div class="dialog-body"><div class="dialog-heading"><h2 id="dialog-title">${currentItem.name}</h2><span class="price" id="dialog-unit-price">${money(currentItem.price)}</span></div><p>${currentItem.description}</p>
-    ${hasFreeEgg ? `<div class="egg-note">✳ ไข่ลาวาฟรี 1 ฟองทุกชาม</div>` : ""}
+    ${hasFreeEgg ? `<div class="egg-note">ไข่ลาวาฟรี 1 ฟองทุกชาม</div>` : ""}
     <p class="image-note">ภาพประกอบสร้างด้วย AI อาจแตกต่างจากอาหารจริง${hasEggExtras ? " · ไข่สั่งเพิ่มฟองละ ฿10" : ""}</p>
     ${isRice ? `<div class="select-field"><label for="protein">เลือกเนื้อ</label><select id="protein" name="protein">${riceProteins.map(protein => `<option value="${protein.name}">${protein.name} · ธรรมดา ${money(protein.price)} / พิเศษ ${money(protein.specialPrice)}</option>`).join("")}</select></div><div class="select-field"><label for="spice">ระดับความเผ็ด</label><select id="spice" name="spice"><option value="เผ็ดน้อย">เผ็ดน้อย</option><option value="เผ็ดกลาง">เผ็ดกลาง</option><option value="เผ็ดมาก">เผ็ดมาก</option></select></div>` : ""}
     ${hasSize ? `<fieldset class="choice-field"><legend>ขนาด</legend><label class="option"><span><input type="radio" name="size" value="ธรรมดา" checked>ธรรมดา</span><span data-size-price="normal">${money(currentItem.price)}</span></label><label class="option"><span><input type="radio" name="size" value="พิเศษ">พิเศษ</span><span data-size-price="special">${money(currentItem.specialPrice)}</span></label></fieldset>` : ""}

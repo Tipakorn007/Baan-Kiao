@@ -124,7 +124,7 @@ function foodCards() {
 
 function renderMenu() {
   app.innerHTML = `${tableNotice()}<section class="hero">
-    <div class="hero-copy"><div class="eyebrow">WELCOME TO BAAN KIAO</div><h1>เตี๋ยวลาวาร้อน ๆ<br><span>อร่อยได้ที่โต๊ะคุณ</span></h1><p>เลือกเส้น น้ำ และเครื่องที่ชอบ<br>พร้อมไข่ลาวาฟรี 1 ฟองทุกชาม</p><div class="hero-tag">✳ &nbsp; ยินดีต้อนรับสู่บ้านเกี๋ยว</div></div>
+    <div class="hero-copy"><div class="eyebrow">WELCOME TO BAAN KIAO</div><h1>เตี๋ยวลาวาร้อน ๆ<br><span>อร่อยได้ที่โต๊ะคุณ</span></h1><p>เลือกเส้น น้ำ และเครื่องที่ชอบ<br>พร้อมไข่ลาวาฟรี 1 ฟองทุกชาม</p><div class="hero-tag">✳ &nbsp; ยินดีต้อนรับสู่บ้านเกี๊ยว</div></div>
     <img class="hero-image" src="/images/hero-noodle.jpg" alt=""><span class="hero-flower">✳</span>
   </section>
   <div class="section-heading"><div><h2>วันนี้รับอะไรดีคะ <span class="heading-sparkle">✳</span></h2><p>เลือกจานโปรด แล้วอิ่มอร่อยไปด้วยกัน</p></div><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="ค้นหาเมนูที่อยากทาน..." aria-label="ค้นหาเมนูอาหาร" value="${escapeHTML(search)}"></label></div>

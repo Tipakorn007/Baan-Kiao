@@ -30,29 +30,15 @@
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="m12 2 1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8L12 2ZM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><path d="M3 8h18l-1 4H4L3 8ZM6 12v8m12-8v8"/></symbol>
   </svg>
   <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="/" aria-label="บ้านเกี๊ยว หน้าหลัก">
-        <img class="brand-logo" src="/images/logo-baan-kiew-tiew-lawa.png" width="1280" height="440" alt="">
-      </a>
-      <div class="sidebar-label">เมนูร้าน</div>
-      <nav class="side-nav" aria-label="เมนูหลัก">
-        <button data-nav="menu" class="active"><svg><use href="#i-grid"/></svg> เมนูอาหาร <span>›</span></button>
-        <button data-nav="cart"><svg><use href="#i-bag"/></svg> ตะกร้าของฉัน <span class="nav-count" data-cart-count>0</span></button>
-        <button data-nav="orders"><svg><use href="#i-receipt"/></svg> ติดตามออเดอร์ <span>›</span></button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="side-note"><strong>เมนูเด่น</strong><p>ต้มยำ · น้ำตก<br>น้ำใส · เย็นตาโฟ</p><p>เปิดบริการตั้งแต่ 10:00 น.</p></div>
-      </div>
-    </aside>
     <div class="main-shell">
       <header class="topbar">
-        <a class="mobile-brand" href="/" aria-label="บ้านเกี๊ยว หน้าหลัก"><img class="brand-logo" src="/images/logo-baan-kiew-tiew-lawa.png" width="1280" height="440" alt=""></a>
+        <a class="brand" href="/" aria-label="บ้านเกี๊ยว หน้าหลัก"><img class="brand-logo" src="/images/logo-baan-kiew-tiew-lawa.png" width="1280" height="440" alt="บ้านเกี๊ยว"></a>
         <div class="top-greeting">ยินดีต้อนรับสู่บ้านเกี๊ยว</div>
         <div class="top-actions">
-          <div class="table-pill"><span class="table-icon">▦</span><span>คุณกำลังนั่งที่ <strong data-table-label>ยังไม่ระบุโต๊ะ</strong></span></div>
-          <button class="header-cart" data-nav="cart" aria-label="เปิดตะกร้า"><svg><use href="#i-bag"/></svg><span data-cart-count>0</span></button>
+          <div class="table-pill" aria-live="polite"><svg class="table-icon" aria-hidden="true"><use href="#i-table"/></svg><span data-table-status>สแกน QR ที่โต๊ะเพื่อเริ่มสั่ง</span></div>
         </div>
       </header>
       <main id="app" tabindex="-1"></main>
@@ -61,7 +47,7 @@
   <footer class="footer">
     <div class="footer-inner">
       <span>บ้านเกี๊ยว · สุดซี๊ด จัดจ้าน สะใจ</span>
-      <span>ต้มยำ · น้ำตก · น้ำใส · เย็นตาโฟ · เปิดบริการตั้งแต่ 10:00&nbsp;น.</span>
+      <span>เปิดบริการตั้งแต่ 10:00&nbsp;น.</span>
     </div>
   </footer>
   <nav class="mobile-nav" aria-label="เมนูหลัก">

@@ -151,7 +151,9 @@ function cartLimitError() {
 }
 
 function updateChrome() {
-  document.querySelectorAll("[data-table-label]").forEach(el => { el.textContent = table ? `โต๊ะ ${table}` : "ยังไม่ระบุโต๊ะ"; });
+  document.querySelectorAll("[data-table-status]").forEach(el => {
+    el.textContent = table ? `คุณกำลังนั่งที่ โต๊ะ ${table}` : "สแกน QR ที่โต๊ะเพื่อเริ่มสั่ง";
+  });
   const count = cartCount();
   document.querySelectorAll("[data-cart-count]").forEach(el => {
     el.textContent = count;
@@ -197,9 +199,10 @@ function foodCards() {
 
 function renderMenu() {
   app.innerHTML = `${tableNotice()}<section class="hero">
-    <div class="hero-copy"><h1>สุดซี๊ด จัดจ้าน สะใจ</h1><p>ต้มยำ · น้ำตก · น้ำใส · เย็นตาโฟ<br>เปิดบริการตั้งแต่ 10:00 น.</p></div>
+    <div class="hero-copy"><h1>สุดซี๊ด จัดจ้าน สะใจ</h1><p>ปรุงสดใหม่ทุกชาม · เปิดบริการตั้งแต่ 10:00 น.</p></div>
     <div class="hero-image-wrap"><img class="hero-image" src="/images/hero-noodle.jpg" alt="ก๋วยเตี๋ยวในชามพร้อมไข่ลาวา" loading="eager"></div>
   </section>
+  <p class="featured-menu-text"><strong>เมนูเด่น</strong><span>ต้มยำ · น้ำตก · น้ำใส · เย็นตาโฟ</span></p>
   <div class="section-heading"><div><h2>วันนี้รับอะไรดีคะ</h2><p>เลือกจานโปรด แล้วอิ่มอร่อยไปด้วยกัน</p></div><label class="search-box">${icon("search")}<input id="search" type="search" placeholder="ค้นหาเมนูที่อยากทาน..." aria-label="ค้นหาเมนูอาหาร" value="${escapeHTML(search)}"></label></div>
   <div class="category-row" aria-label="หมวดหมู่อาหาร">${categories.map(cat => `<button class="category ${category === cat.name ? "active" : ""}" data-category="${cat.name}" aria-pressed="${category === cat.name}">${cat.name}</button>`).join("")}</div>
   <div class="menu-subhead"><div><h3>${category === "ทั้งหมด" ? "เมนูทั้งหมด" : category}</h3><p>เลือกเครื่องก๋วยเตี๋ยวผสม เริ่มต้น ฿60–฿120 · สอบถามร้าน ยังสั่งแบบผสมออนไลน์ไม่ได้</p><p>ภาพประกอบสร้างด้วย AI อาจแตกต่างจากอาหารจริง</p></div><span id="result-count"></span></div>
@@ -499,6 +502,6 @@ document.addEventListener("submit", event => {
   }
 });
 
-document.querySelectorAll(".brand, .mobile-brand").forEach(link => link.addEventListener("click", event => { event.preventDefault(); navigate("menu"); }));
+document.querySelectorAll(".brand").forEach(link => link.addEventListener("click", event => { event.preventDefault(); navigate("menu"); }));
 setInterval(() => { if (!storageError && screen === "orders") { if (liveMode) refreshLiveOrders(); else if (orders.length) renderOrders(); } }, 5000);
 render();
